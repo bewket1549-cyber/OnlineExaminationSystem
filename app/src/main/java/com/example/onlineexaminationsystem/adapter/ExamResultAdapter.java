@@ -1,0 +1,91 @@
+package com.example.onlineexaminationsystem.adapter;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.onlineexaminationsystem.R;
+import com.example.onlineexaminationsystem.model.ExamResult;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+public class ExamResultAdapter extends RecyclerView.Adapter<ExamResultAdapter.ResultViewHolder> {
+
+    private List<ExamResult> resultList = new ArrayList<>();
+    private final boolean showStudentName;
+
+    public ExamResultAdapter(boolean showStudentName) {
+        this.showStudentName = showStudentName;
+    }
+
+    public void setResults(List<ExamResult> results) {
+        this.resultList = results;
+        notifyDataSetChanged();
+    }
+
+    @NonNull
+    @Override
+    public ResultViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_result, parent, false);
+        return new ResultViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ResultViewHolder holder, int position) {
+        ExamResult res = resultList.get(position);
+        holder.tvTitle.setText(res.getExamTitle());
+
+        if (showStudentName && res.getUserName() != null) {
+            holder.tvUser.setVisibility(View.VISIBLE);
+            holder.tvUser.setText("Student: " + res.getUserName());
+        } else {
+            holder.tvUser.setVisibility(View.GONE);
+        }
+
+        int mins = res.getTimeTakenSeconds() / 60;
+        int secs = res.getTimeTakenSeconds() % 60;
+        String timeStr = String.format(Locale.getDefault(), "%dm %ds", mins, secs);
+
+        holder.tvDetails.setText(String.format(Locale.getDefault(), "Correct: %d/%d | Time: %s",
+                res.getCorrectCount(), res.getTotalQuestions(), timeStr));
+
+        holder.tvDate.setText(res.getTimestamp() != null ? res.getTimestamp() : "");
+        holder.tvScore.setText(String.format(Locale.getDefault(), "%.0f%%", res.getScore()));
+
+        if (res.isPassed()) {
+            holder.tvBadge.setText("PASSED");
+            holder.tvBadge.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_pass));
+            holder.tvBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.pass_green));
+        } else {
+            holder.tvBadge.setText("FAILED");
+            holder.tvBadge.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_fail));
+            holder.tvBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.fail_red));
+        }
+    }
+
+    @Override
+    public int getItemCount() {
+        return resultList.size();
+    }
+
+    static class ResultViewHolder extends RecyclerView.ViewHolder {
+        TextView tvTitle, tvUser, tvDetails, tvDate, tvScore, tvBadge;
+
+        public ResultViewHolder(@NonNull View itemView) {
+            super(itemView);
+            tvTitle = itemView.findViewById(R.id.tvResultExamTitle);
+            tvUser = itemView.findViewById(R.id.tvResultUser);
+            tvDetails = itemView.findViewById(R.id.tvResultDetails);
+            tvDate = itemView.findViewById(R.id.tvResultDate);
+            tvScore = itemView.findViewById(R.id.tvResultScore);
+            tvBadge = itemView.findViewById(R.id.tvResultBadge);
+        }
+    }
+}

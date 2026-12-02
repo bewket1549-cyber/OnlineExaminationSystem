@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1E3A8A</color>
+    <color name="primary_dark">#0F172A</color>
+    <color name="primary_light">#3B82F6</color>
+    <color name="accent">#0EA5E9</color>
+
+    <color name="background_light">#F8FAFC</color>
+    <color name="surface_white">#FFFFFF</color>
+
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#64748B</color>
+    <color name="text_muted">#94A3B8</color>
+
+    <color name="pass_green">#16A34A</color>
+    <color name="pass_green_bg">#DCFCE7</color>
+
+    <color name="fail_red">#DC2626</color>
+    <color name="fail_red_bg">#FEE2E2</color>
+
+    <color name="warning_yellow">#D97706</color>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

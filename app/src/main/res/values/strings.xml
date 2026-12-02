@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Online Examination System</string>
+    <string name="login_title">Welcome Back</string>
+    <string name="login_subtitle">Sign in to continue to Online Examination</string>
+    <string name="email">Email Address</string>
+    <string name="password">Password</string>
+    <string name="login">Sign In</string>
+    <string name="register">Create Account</string>
+    <string name="dont_have_account">Don\'t have an account? Sign Up</string>
+    <string name="already_have_account">Already have an account? Sign In</string>
+    <string name="full_name">Full Name</string>
+    <string name="select_role">Select Role</string>
+    <string name="role_student">Student</string>
+    <string name="role_teacher">Teacher / Admin</string>
+</resources>

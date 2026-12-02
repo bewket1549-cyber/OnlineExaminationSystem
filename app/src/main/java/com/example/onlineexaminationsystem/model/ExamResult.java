@@ -1,0 +1,130 @@
+package com.example.onlineexaminationsystem.model;
+
+public class ExamResult {
+    private int id;
+    private int userId;
+    private int examId;
+    private double score;
+    private int totalQuestions;
+    private int correctCount;
+    private int wrongCount;
+    private int timeTakenSeconds;
+    private String timestamp;
+    private boolean isPassed;
+
+    // Joined fields for display
+    private String examTitle;
+    private String userName;
+
+    public ExamResult() {}
+
+    public ExamResult(int id, int userId, int examId, double score, int totalQuestions,
+                      int correctCount, int wrongCount, int timeTakenSeconds, String timestamp, boolean isPassed) {
+        this.id = id;
+        this.userId = userId;
+        this.examId = examId;
+        this.score = score;
+        this.totalQuestions = totalQuestions;
+        this.correctCount = correctCount;
+        this.wrongCount = wrongCount;
+        this.timeTakenSeconds = timeTakenSeconds;
+        this.timestamp = timestamp;
+        this.isPassed = isPassed;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public int getUserId() {
+        return userId;
+    }
+
+    public void setUserId(int userId) {
+        this.userId = userId;
+    }
+
+    public int getExamId() {
+        return examId;
+    }
+
+    public void setExamId(int examId) {
+        this.examId = examId;
+    }
+
+    public double getScore() {
+        return score;
+    }
+
+    public void setScore(double score) {
+        this.score = score;
+    }
+
+    public int getTotalQuestions() {
+        return totalQuestions;
+    }
+
+    public void setTotalQuestions(int totalQuestions) {
+        this.totalQuestions = totalQuestions;
+    }
+
+    public int getCorrectCount() {
+        return correctCount;
+    }
+
+    public void setCorrectCount(int correctCount) {
+        this.correctCount = correctCount;
+    }
+
+    public int getWrongCount() {
+        return wrongCount;
+    }
+
+    public void setWrongCount(int wrongCount) {
+        this.wrongCount = wrongCount;
+    }
+
+    public int getTimeTakenSeconds() {
+        return timeTakenSeconds;
+    }
+
+    public void setTimeTakenSeconds(int timeTakenSeconds) {
+        this.timeTakenSeconds = timeTakenSeconds;
+    }
+
+    public String getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(String timestamp) {
+        this.timestamp = timestamp;
+    }
+
+    public boolean isPassed() {
+        return isPassed;
+    }
+
+    public void setPassed(boolean passed) {
+        isPassed = passed;
+    }
+
+    public String getExamTitle() {
+        return examTitle;
+    }
+
+    public void setExamTitle(String examTitle) {
+        this.examTitle = examTitle;
+    }
+
+    public String getUserName() {
+        return userName;
+    }
+
+    public void setUserName(String userName) {
+        this.userName = userName;
+    }
+}
