@@ -17,15 +17,16 @@ import java.util.List;
 
 public class ManageQuestionAdapter extends RecyclerView.Adapter<ManageQuestionAdapter.QuestionViewHolder> {
 
-    public interface OnQuestionDeleteListener {
+    public interface OnQuestionClickListener {
+        void onEdit(Question question);
         void onDelete(Question question);
     }
 
     private List<Question> questions = new ArrayList<>();
-    private final OnQuestionDeleteListener deleteListener;
+    private final OnQuestionClickListener listener;
 
-    public ManageQuestionAdapter(OnQuestionDeleteListener deleteListener) {
-        this.deleteListener = deleteListener;
+    public ManageQuestionAdapter(OnQuestionClickListener listener) {
+        this.listener = listener;
     }
 
     public void setQuestions(List<Question> questions) {
@@ -44,13 +45,25 @@ public class ManageQuestionAdapter extends RecyclerView.Adapter<ManageQuestionAd
     public void onBindViewHolder(@NonNull QuestionViewHolder holder, int position) {
         Question q = questions.get(position);
         holder.tvNum.setText("Q" + (position + 1));
+        holder.tvTypeBadge.setText(q.getTypeDisplayName());
+        holder.tvPointsBadge.setText(q.getPoints() + " Mark" + (q.getPoints() > 1 ? "s" : ""));
         holder.tvText.setText(q.getQuestionText());
 
-        char optChar = (char) ('A' + q.getCorrectOption());
-        holder.tvCorrectOpt.setText("Correct Answer: Option " + optChar + ") " + q.getOptionText(q.getCorrectOption()));
+        if (q.isMCQ()) {
+            char optChar = (char) ('A' + q.getCorrectOption());
+            holder.tvCorrectOpt.setText("Correct Answer: Option " + optChar + ") " + q.getOptionText(q.getCorrectOption()));
+        } else if (q.isTrueFalse()) {
+            holder.tvCorrectOpt.setText("Correct Answer: " + (q.getCorrectOption() == 0 ? "True" : "False"));
+        } else {
+            holder.tvCorrectOpt.setText("Model Answer: " + (q.getCorrectTextAnswer() != null ? q.getCorrectTextAnswer() : "See grading guide"));
+        }
+
+        holder.btnEdit.setOnClickListener(v -> {
+            if (listener != null) listener.onEdit(q);
+        });
 
         holder.btnDelete.setOnClickListener(v -> {
-            if (deleteListener != null) deleteListener.onDelete(q);
+            if (listener != null) listener.onDelete(q);
         });
     }
 
@@ -60,14 +73,17 @@ public class ManageQuestionAdapter extends RecyclerView.Adapter<ManageQuestionAd
     }
 
     static class QuestionViewHolder extends RecyclerView.ViewHolder {
-        TextView tvNum, tvText, tvCorrectOpt;
-        ImageButton btnDelete;
+        TextView tvNum, tvTypeBadge, tvPointsBadge, tvText, tvCorrectOpt;
+        ImageButton btnEdit, btnDelete;
 
         public QuestionViewHolder(@NonNull View itemView) {
             super(itemView);
             tvNum = itemView.findViewById(R.id.tvQNumber);
+            tvTypeBadge = itemView.findViewById(R.id.tvQTypeBadge);
+            tvPointsBadge = itemView.findViewById(R.id.tvQPointsBadge);
             tvText = itemView.findViewById(R.id.tvQText);
             tvCorrectOpt = itemView.findViewById(R.id.tvQCorrectOpt);
+            btnEdit = itemView.findViewById(R.id.btnEditQ);
             btnDelete = itemView.findViewById(R.id.btnDeleteQ);
         }
     }

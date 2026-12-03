@@ -4,12 +4,16 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.onlineexaminationsystem.R;
+import com.example.onlineexaminationsystem.database.DatabaseHelper;
 import com.example.onlineexaminationsystem.model.Exam;
+import com.example.onlineexaminationsystem.model.User;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
@@ -19,16 +23,21 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
 
     public interface OnExamClickListener {
         void onExamClick(Exam exam);
+        void onEditClick(Exam exam);
         void onDeleteClick(Exam exam);
     }
 
     private List<Exam> examList = new ArrayList<>();
     private final OnExamClickListener listener;
-    private final boolean isAdmin;
+    private final boolean isAdminOrTeacher;
+    private final DatabaseHelper dbHelper;
+    private final User currentUser;
 
-    public ExamAdapter(OnExamClickListener listener, boolean isAdmin) {
+    public ExamAdapter(OnExamClickListener listener, boolean isAdminOrTeacher, DatabaseHelper dbHelper, User currentUser) {
         this.listener = listener;
-        this.isAdmin = isAdmin;
+        this.isAdminOrTeacher = isAdminOrTeacher;
+        this.dbHelper = dbHelper;
+        this.currentUser = currentUser;
     }
 
     public void setExams(List<Exam> exams) {
@@ -48,21 +57,90 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
         Exam exam = examList.get(position);
         holder.tvTitle.setText(exam.getTitle());
         holder.tvSubject.setText(exam.getSubject());
-        holder.tvDuration.setText(exam.getDurationMinutes() + " mins");
+        holder.tvDuration.setText("⏱️ " + exam.getFormattedDuration());
         holder.tvQuestions.setText(exam.getQuestionCount() + " Questions");
         holder.tvPassMark.setText("Pass: " + exam.getPassMarkPercent() + "%");
 
-        if (isAdmin) {
-            holder.btnAction.setText("Manage");
-            holder.btnDelete.setVisibility(View.VISIBLE);
+        boolean hasBeenTakenByStudents = (dbHelper != null && dbHelper.hasAnyStudentTakenExam(exam.getId()));
+
+        if (exam.isPractice()) {
+            holder.tvExamTypeTag.setText("Practice Test");
+            holder.tvExamTypeTag.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.primary));
+            holder.tvExamTypeTag.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_tag));
         } else {
-            holder.btnAction.setText("Start Exam");
-            holder.btnDelete.setVisibility(View.GONE);
+            holder.tvExamTypeTag.setText("Official Exam");
+            holder.tvExamTypeTag.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.warning_yellow));
+            holder.tvExamTypeTag.setBackgroundColor(0xFFFEF3C7);
         }
 
-        holder.btnAction.setOnClickListener(v -> {
-            if (listener != null) listener.onExamClick(exam);
-        });
+        if (isAdminOrTeacher) {
+            holder.btnEdit.setVisibility(View.VISIBLE);
+            holder.btnDelete.setVisibility(View.VISIBLE);
+            holder.tvPublishStatus.setVisibility(View.VISIBLE);
+            holder.tvParticipationStatus.setVisibility(View.VISIBLE);
+
+            if (hasBeenTakenByStudents) {
+                holder.tvParticipationStatus.setText("🟢 Taken / In Progress");
+                holder.tvParticipationStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_pass));
+                holder.tvParticipationStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.pass_green));
+            } else {
+                holder.tvParticipationStatus.setText("⚪ Not Started Yet");
+                holder.tvParticipationStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_tag));
+                holder.tvParticipationStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
+            }
+
+            if (exam.isPublished()) {
+                holder.tvPublishStatus.setText("Permission ON");
+                holder.tvPublishStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_pass));
+                holder.tvPublishStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.pass_green));
+            } else {
+                holder.tvPublishStatus.setText("Permission OFF");
+                holder.tvPublishStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_fail));
+                holder.tvPublishStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.fail_red));
+            }
+
+            holder.btnAction.setText("Manage Questions");
+            holder.btnAction.setEnabled(true);
+
+            holder.btnAction.setOnClickListener(v -> {
+                if (hasBeenTakenByStudents && currentUser != null && currentUser.isTeacher()) {
+                    Toast.makeText(holder.itemView.getContext(), "Students have submitted this exam. Questions are locked for editing.", Toast.LENGTH_LONG).show();
+                } else {
+                    if (listener != null) listener.onExamClick(exam);
+                }
+            });
+
+            holder.btnEdit.setOnClickListener(v -> {
+                if (hasBeenTakenByStudents && currentUser != null && currentUser.isTeacher()) {
+                    Toast.makeText(holder.itemView.getContext(), "Students have submitted this exam. Settings are locked for editing by teachers.", Toast.LENGTH_LONG).show();
+                } else {
+                    if (listener != null) listener.onEditClick(exam);
+                }
+            });
+
+        } else {
+            // Student View
+            holder.btnEdit.setVisibility(View.GONE);
+            holder.btnDelete.setVisibility(View.GONE);
+            holder.tvPublishStatus.setVisibility(View.GONE);
+            holder.tvParticipationStatus.setVisibility(View.GONE);
+
+            boolean isCompleted = (currentUser != null && dbHelper != null && dbHelper.hasUserCompletedExam(currentUser.getId(), exam.getId()));
+
+            if (isCompleted) {
+                holder.btnAction.setText("Already Submitted");
+                holder.btnAction.setEnabled(false);
+                holder.btnAction.setBackgroundTintList(ContextCompat.getColorStateList(holder.itemView.getContext(), R.color.text_muted));
+            } else {
+                holder.btnAction.setText(exam.isPractice() ? "Start Practice" : "Start Exam");
+                holder.btnAction.setEnabled(true);
+                holder.btnAction.setBackgroundTintList(ContextCompat.getColorStateList(holder.itemView.getContext(), R.color.primary));
+
+                holder.btnAction.setOnClickListener(v -> {
+                    if (listener != null) listener.onExamClick(exam);
+                });
+            }
+        }
 
         holder.btnDelete.setOnClickListener(v -> {
             if (listener != null) listener.onDeleteClick(exam);
@@ -75,17 +153,21 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
     }
 
     static class ExamViewHolder extends RecyclerView.ViewHolder {
-        TextView tvTitle, tvSubject, tvDuration, tvQuestions, tvPassMark;
-        MaterialButton btnAction, btnDelete;
+        TextView tvTitle, tvSubject, tvExamTypeTag, tvParticipationStatus, tvPublishStatus, tvDuration, tvQuestions, tvPassMark;
+        MaterialButton btnAction, btnEdit, btnDelete;
 
         public ExamViewHolder(@NonNull View itemView) {
             super(itemView);
             tvTitle = itemView.findViewById(R.id.tvExamTitle);
             tvSubject = itemView.findViewById(R.id.tvExamSubject);
+            tvExamTypeTag = itemView.findViewById(R.id.tvExamTypeTag);
+            tvParticipationStatus = itemView.findViewById(R.id.tvExamParticipationStatus);
+            tvPublishStatus = itemView.findViewById(R.id.tvExamPublishStatus);
             tvDuration = itemView.findViewById(R.id.tvExamDuration);
             tvQuestions = itemView.findViewById(R.id.tvExamQuestions);
             tvPassMark = itemView.findViewById(R.id.tvExamPassMark);
             btnAction = itemView.findViewById(R.id.btnExamAction);
+            btnEdit = itemView.findViewById(R.id.btnExamEdit);
             btnDelete = itemView.findViewById(R.id.btnExamDelete);
         }
     }

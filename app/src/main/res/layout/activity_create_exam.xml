@@ -21,7 +21,7 @@
                 android:id="@+id/toolbarCreateExam"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                app:title="Create New Exam"
+                app:title="Create / Edit Exam"
                 app:titleTextColor="@color/text_primary" />
         </com.google.android.material.appbar.AppBarLayout>
 
@@ -31,7 +31,7 @@
             android:layout_margin="16dp"
             app:cardCornerRadius="16dp"
             app:cardElevation="2dp"
-            app:strokeColor="#E2E8F0"
+            app:strokeColor="#CBD5E1"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -46,7 +46,7 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Exam Title (e.g. Python Basics Quiz)"
+                    android:hint="Exam Title (e.g. Python Basics)"
                     app:boxCornerRadiusBottomEnd="12dp"
                     app:boxCornerRadiusBottomStart="12dp"
                     app:boxCornerRadiusTopEnd="12dp"
@@ -86,7 +86,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Duration in Minutes (e.g. 10)"
+                    android:hint="Duration in Minutes (e.g. 10 or 90)"
                     app:boxCornerRadiusBottomEnd="12dp"
                     app:boxCornerRadiusBottomStart="12dp"
                     app:boxCornerRadiusTopEnd="12dp"
@@ -119,13 +119,86 @@
                         android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <!-- Exam Category Selection (Practice vs Official) -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Exam Category / Type:"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rgExamType"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:checkedButton="@+id/rbPracticeType"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/rbPracticeType"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="📝 Practice Test (የመለማመጃ)" />
+
+                    <RadioButton
+                        android:id="@+id/rbOfficialType"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="🎓 Official Exam (ፈተና)" />
+                </RadioGroup>
+
+                <!-- Permission Toggle Switch -->
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchPublishPermission"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:checked="true"
+                    android:text="Student Access Permission (Published)"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Default ON for Practice; Default OFF for Official Exam until teacher enables."
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp" />
+
+                <!-- Immediate Results Permission Switch -->
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchImmediateResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:checked="true"
+                    android:text="Show Results Immediately After Submit"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Default ON for Practice; Default OFF for Official Exam until teacher releases results."
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCreateExamSubmit"
                     android:layout_width="match_parent"
                     android:layout_height="54dp"
                     android:layout_marginTop="24dp"
                     android:backgroundTint="@color/primary"
-                    android:text="Create Exam &amp; Add Questions"
+                    android:text="Save Exam &amp; Manage Questions"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     app:cornerRadius="12dp" />

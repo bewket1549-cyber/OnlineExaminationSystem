@@ -47,13 +47,23 @@
             </LinearLayout>
 
             <ImageButton
+                android:id="@+id/btnSettings"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Settings"
+                android:src="@android:drawable/ic_menu_preferences"
+                app:tint="@color/white" />
+
+            <ImageButton
                 android:id="@+id/btnLogout"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Logout"
                 android:src="@android:drawable/ic_lock_power_off"
-                app:tint="@color/white" />
+                app:tint="@color/fail_red" />
         </LinearLayout>
 
         <!-- Stats Overview Cards -->
@@ -132,7 +142,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Tab Selector (Available Exams / My History) -->
+    <!-- Tab Selector (Practice Tests / Official Exams / My History) -->
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
         android:layout_width="match_parent"
@@ -145,12 +155,17 @@
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Available Exams" />
+            android:text="📝 Practice Tests" />
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="My Exam History" />
+            android:text="🎓 Official Exams" />
+
+        <com.google.android.material.tabs.TabItem
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="📊 My History" />
     </com.google.android.material.tabs.TabLayout>
 
     <!-- Content Sections -->
@@ -179,7 +194,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:layout_margin="32dp"
-                android:text="No exams available right now."
+                android:text="No tests available right now in this category."
                 android:textColor="@color/text_secondary"
                 android:textSize="15sp"
                 android:visibility="gone" />

@@ -7,7 +7,7 @@
     android:layout_marginVertical="6dp"
     app:cardCornerRadius="14dp"
     app:cardElevation="1dp"
-    app:strokeColor="#E2E8F0"
+    app:strokeColor="#CBD5E1"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -34,10 +34,46 @@
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
+            <TextView
+                android:id="@+id/tvQTypeBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="#FEF3C7"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="2dp"
+                android:text="Multiple Choice"
+                android:textColor="#D97706"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvQPointsBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_badge_pass"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="2dp"
+                android:text="2 Marks"
+                android:textColor="@color/pass_green"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
             <View
                 android:layout_width="0dp"
                 android:layout_height="0dp"
                 android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/btnEditQ"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Edit Question"
+                android:src="@android:drawable/ic_menu_edit"
+                app:tint="@color/primary" />
 
             <ImageButton
                 android:id="@+id/btnDeleteQ"

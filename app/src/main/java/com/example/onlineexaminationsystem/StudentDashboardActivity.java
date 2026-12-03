@@ -15,7 +15,9 @@ import com.example.onlineexaminationsystem.database.DatabaseHelper;
 import com.example.onlineexaminationsystem.databinding.ActivityStudentDashboardBinding;
 import com.example.onlineexaminationsystem.model.Exam;
 import com.example.onlineexaminationsystem.model.ExamResult;
+import com.example.onlineexaminationsystem.model.Question;
 import com.example.onlineexaminationsystem.model.User;
+import com.example.onlineexaminationsystem.utils.ExamDataHolder;
 import com.example.onlineexaminationsystem.utils.SessionManager;
 import com.google.android.material.tabs.TabLayout;
 
@@ -30,6 +32,8 @@ public class StudentDashboardActivity extends AppCompatActivity {
     private User currentUser;
     private ExamAdapter examAdapter;
     private ExamResultAdapter historyAdapter;
+
+    private int currentTabPosition = 0; // 0 = Practice, 1 = Official, 2 = History
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,6 +54,7 @@ public class StudentDashboardActivity extends AppCompatActivity {
         binding.tvWelcomeName.setText("Welcome, " + currentUser.getName() + "!");
 
         binding.btnLogout.setOnClickListener(v -> confirmLogout());
+        binding.btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
 
         setupRecyclerViews();
         setupTabs();
@@ -62,7 +67,6 @@ public class StudentDashboardActivity extends AppCompatActivity {
     }
 
     private void setupRecyclerViews() {
-        // Available Exams Adapter
         examAdapter = new ExamAdapter(new ExamAdapter.OnExamClickListener() {
             @Override
             public void onExamClick(Exam exam) {
@@ -76,16 +80,22 @@ public class StudentDashboardActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onDeleteClick(Exam exam) {
-                // Not applicable for student
-            }
-        }, false);
+            public void onEditClick(Exam exam) {}
+
+            @Override
+            public void onDeleteClick(Exam exam) {}
+        }, false, dbHelper, currentUser);
 
         binding.rvExams.setLayoutManager(new LinearLayoutManager(this));
         binding.rvExams.setAdapter(examAdapter);
 
-        // History Adapter
-        historyAdapter = new ExamResultAdapter(false);
+        // History Adapter with click to review questions!
+        historyAdapter = new ExamResultAdapter(false, new ExamResultAdapter.OnResultClickListener() {
+            @Override
+            public void onResultClick(ExamResult result) {
+                openQuestionReview(result);
+            }
+        });
         binding.rvHistory.setLayoutManager(new LinearLayoutManager(this));
         binding.rvHistory.setAdapter(historyAdapter);
     }
@@ -94,13 +104,8 @@ public class StudentDashboardActivity extends AppCompatActivity {
         binding.tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
-                if (tab.getPosition() == 0) {
-                    binding.layoutAvailableExams.setVisibility(View.VISIBLE);
-                    binding.layoutHistory.setVisibility(View.GONE);
-                } else {
-                    binding.layoutAvailableExams.setVisibility(View.GONE);
-                    binding.layoutHistory.setVisibility(View.VISIBLE);
-                }
+                currentTabPosition = tab.getPosition();
+                loadDataForTab();
             }
 
             @Override
@@ -112,17 +117,10 @@ public class StudentDashboardActivity extends AppCompatActivity {
     }
 
     private void loadData() {
-        // Load available exams
-        List<Exam> exams = dbHelper.getAllExams();
-        examAdapter.setExams(exams);
-        binding.tvEmptyExams.setVisibility(exams.isEmpty() ? View.VISIBLE : View.GONE);
+        loadDataForTab();
 
-        // Load user results & statistics
+        // Update overall stats
         List<ExamResult> results = dbHelper.getUserResults(currentUser.getId());
-        historyAdapter.setResults(results);
-        binding.tvEmptyHistory.setVisibility(results.isEmpty() ? View.VISIBLE : View.GONE);
-
-        // Update stats
         int takenCount = results.size();
         double totalScore = 0;
         for (ExamResult r : results) {
@@ -132,6 +130,61 @@ public class StudentDashboardActivity extends AppCompatActivity {
 
         binding.tvStatCompleted.setText(String.valueOf(takenCount));
         binding.tvStatAvgScore.setText(String.format(Locale.getDefault(), "%.0f%%", avgScore));
+    }
+
+    private void loadDataForTab() {
+        String userDept = currentUser != null ? currentUser.getDepartment() : "";
+
+        if (currentTabPosition == 0) {
+            // Practice Tests (is_published == 1 AND exam_type == 'PRACTICE' AND department matches)
+            binding.layoutAvailableExams.setVisibility(View.VISIBLE);
+            binding.layoutHistory.setVisibility(View.GONE);
+
+            List<Exam> practiceExams = dbHelper.getExamsForStudentFiltered(userDept, Exam.TYPE_PRACTICE);
+            examAdapter.setExams(practiceExams);
+            binding.tvEmptyExams.setVisibility(practiceExams.isEmpty() ? View.VISIBLE : View.GONE);
+
+        } else if (currentTabPosition == 1) {
+            // Official Exams (is_published == 1 AND exam_type == 'OFFICIAL' AND department matches)
+            binding.layoutAvailableExams.setVisibility(View.VISIBLE);
+            binding.layoutHistory.setVisibility(View.GONE);
+
+            List<Exam> officialExams = dbHelper.getExamsForStudentFiltered(userDept, Exam.TYPE_OFFICIAL);
+            examAdapter.setExams(officialExams);
+            binding.tvEmptyExams.setVisibility(officialExams.isEmpty() ? View.VISIBLE : View.GONE);
+
+        } else {
+            // History
+            binding.layoutAvailableExams.setVisibility(View.GONE);
+            binding.layoutHistory.setVisibility(View.VISIBLE);
+
+            List<ExamResult> results = dbHelper.getUserResults(currentUser.getId());
+            historyAdapter.setResults(results);
+            binding.tvEmptyHistory.setVisibility(results.isEmpty() ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void openQuestionReview(ExamResult result) {
+        List<Question> questions = dbHelper.getQuestionsForExam(result.getExamId());
+        if (questions.isEmpty()) {
+            Toast.makeText(this, "Questions for this test no longer exist.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Parse user saved answers if present
+        if (result.getUserAnswers() != null && !result.getUserAnswers().isEmpty()) {
+            String[] answers = result.getUserAnswers().split(",");
+            for (int i = 0; i < questions.size() && i < answers.length; i++) {
+                try {
+                    questions.get(i).setSelectedOption(Integer.parseInt(answers[i].trim()));
+                } catch (Exception ignored) {}
+            }
+        }
+
+        ExamDataHolder.getInstance().setCurrentResult(result);
+        ExamDataHolder.getInstance().setQuestions(questions);
+
+        startActivity(new Intent(this, QuestionReviewActivity.class));
     }
 
     private void confirmLogout() {

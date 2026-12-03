@@ -11,6 +11,7 @@ public class ExamResult {
     private int timeTakenSeconds;
     private String timestamp;
     private boolean isPassed;
+    private String userAnswers; // Comma separated selected options e.g. "0,2,1,-1,3"
 
     // Joined fields for display
     private String examTitle;
@@ -19,7 +20,8 @@ public class ExamResult {
     public ExamResult() {}
 
     public ExamResult(int id, int userId, int examId, double score, int totalQuestions,
-                      int correctCount, int wrongCount, int timeTakenSeconds, String timestamp, boolean isPassed) {
+                      int correctCount, int wrongCount, int timeTakenSeconds, String timestamp,
+                      boolean isPassed, String userAnswers) {
         this.id = id;
         this.userId = userId;
         this.examId = examId;
@@ -30,6 +32,7 @@ public class ExamResult {
         this.timeTakenSeconds = timeTakenSeconds;
         this.timestamp = timestamp;
         this.isPassed = isPassed;
+        this.userAnswers = userAnswers;
     }
 
     public int getId() {
@@ -110,6 +113,14 @@ public class ExamResult {
 
     public void setPassed(boolean passed) {
         isPassed = passed;
+    }
+
+    public String getUserAnswers() {
+        return userAnswers;
+    }
+
+    public void setUserAnswers(String userAnswers) {
+        this.userAnswers = userAnswers;
     }
 
     public String getExamTitle() {

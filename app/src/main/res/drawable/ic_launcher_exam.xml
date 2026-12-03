@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:layout_width="108dp"
+    android:height="108dp"
+    android:layout_height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Background Circle -->
+    <path
+        android:fillColor="#1E3A8A"
+        android:pathData="M54,0C24.18,0 0,24.18 0,54C0,83.82 24.18,108 54,108C83.82,108 108,83.82 108,54C108,24.18 83.82,0 54,0Z" />
+
+    <!-- Outer Accent Gradient ring -->
+    <path
+        android:fillColor="#3B82F6"
+        android:pathData="M54,8C28.59,8 8,28.59 8,54C8,79.41 28.59,100 54,100C79.41,100 100,79.41 100,54C100,28.59 79.41,8 54,8ZM54,94C31.91,94 14,76.09 14,54C14,31.91 31.91,14 54,14C76.09,14 94,31.91 94,54C94,76.09 76.09,94 54,94Z" />
+
+    <!-- Graduation Cap / Exam Icon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,32L24,47L54,62L84,47L54,32Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M34,57V68C34,74.5 43,80 54,80C65,80 74,74.5 74,68V57L54,67L34,57Z" />
+    <!-- Tassel -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M80,49V70C80,71.1 79.1,72 78,72C76.9,72 76,71.1 76,70V49H80Z" />
+</vector>

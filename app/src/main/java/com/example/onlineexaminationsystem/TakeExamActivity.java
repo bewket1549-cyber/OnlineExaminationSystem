@@ -3,6 +3,8 @@ package com.example.onlineexaminationsystem;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.CountDownTimer;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -20,6 +22,7 @@ import com.example.onlineexaminationsystem.model.Question;
 import com.example.onlineexaminationsystem.model.User;
 import com.example.onlineexaminationsystem.utils.ExamDataHolder;
 import com.example.onlineexaminationsystem.utils.SessionManager;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -71,25 +74,49 @@ public class TakeExamActivity extends AppCompatActivity {
 
         binding.tvExamHeaderTitle.setText(exam.getTitle());
 
-        optionLayouts = new LinearLayout[]{binding.layoutOptA, binding.layoutOptB, binding.layoutOptC, binding.layoutOptD};
-        optionTextViews = new TextView[]{binding.tvOptAText, binding.tvOptBText, binding.tvOptCText, binding.tvOptDText};
+        optionLayouts = new LinearLayout[]{binding.layoutOptA, binding.layoutOptB, binding.layoutOptC, binding.layoutOptD, binding.layoutOptE};
+        optionTextViews = new TextView[]{binding.tvOptAText, binding.tvOptBText, binding.tvOptCText, binding.tvOptDText, binding.tvOptEText};
 
         setupOptionClickListeners();
+        setupTextAnswerListener();
 
-        binding.btnExitExam.setOnClickListener(v -> confirmExit());
         binding.btnPrevQuestion.setOnClickListener(v -> navigateQuestion(currentQuestionIndex - 1));
         binding.btnNextQuestion.setOnClickListener(v -> navigateQuestion(currentQuestionIndex + 1));
         binding.btnSubmitExam.setOnClickListener(v -> confirmSubmit());
+
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                confirmExit();
+            }
+        });
 
         startTimer(exam.getDurationMinutes() * 60 * 1000L);
         displayQuestion(0);
     }
 
     private void setupOptionClickListeners() {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             final int optionIndex = i;
             optionLayouts[i].setOnClickListener(v -> selectOption(optionIndex));
         }
+    }
+
+    private void setupTextAnswerListener() {
+        binding.etUserTextAnswer.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (currentQuestionIndex >= 0 && currentQuestionIndex < questionList.size()) {
+                    questionList.get(currentQuestionIndex).setUserTextAnswer(s.toString());
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
     }
 
     private void selectOption(int optionIndex) {
@@ -99,7 +126,7 @@ public class TakeExamActivity extends AppCompatActivity {
     }
 
     private void updateOptionStyles(int selectedIndex) {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             if (i == selectedIndex) {
                 optionLayouts[i].setBackground(ContextCompat.getDrawable(this, R.drawable.bg_option_selected));
                 optionTextViews[i].setTextColor(ContextCompat.getColor(this, R.color.primary));
@@ -118,15 +145,68 @@ public class TakeExamActivity extends AppCompatActivity {
         int progressPercent = (int) (((index + 1) / (float) questionList.size()) * 100);
         binding.progressIndicator.setProgress(progressPercent);
 
+        binding.tvQuestionTypeTag.setText(q.getTypeDisplayName());
+        binding.tvQuestionPointsTag.setText("⭐ " + q.getPoints() + " Mark" + (q.getPoints() > 1 ? "s" : ""));
         binding.tvTakeQuestionText.setText(q.getQuestionText());
 
-        String[] prefixes = {"A) ", "B) ", "C) ", "D) "};
-        binding.tvOptAText.setText(prefixes[0] + q.getOptionA());
-        binding.tvOptBText.setText(prefixes[1] + q.getOptionB());
-        binding.tvOptCText.setText(prefixes[2] + q.getOptionC());
-        binding.tvOptDText.setText(prefixes[3] + q.getOptionD());
+        binding.tvQuestionInstruction.setText(q.getInstructionText());
 
-        updateOptionStyles(q.getSelectedOption());
+        if (q.isMatching()) {
+            binding.layoutMatchingDisplay.setVisibility(View.VISIBLE);
+            binding.tvMatchingColAText.setText("Column A:\n" + q.getOptionA());
+            binding.tvMatchingColBText.setText("Column B:\n" + q.getOptionB());
+        } else {
+            binding.layoutMatchingDisplay.setVisibility(View.GONE);
+        }
+
+        if (q.isMCQ()) {
+            binding.layoutOptionsContainer.setVisibility(View.VISIBLE);
+            binding.tilUserTextAnswer.setVisibility(View.GONE);
+
+            binding.layoutOptA.setVisibility(View.VISIBLE);
+            binding.layoutOptB.setVisibility(View.VISIBLE);
+            binding.layoutOptC.setVisibility(View.VISIBLE);
+            binding.layoutOptD.setVisibility(View.VISIBLE);
+
+            binding.tvOptAText.setText("A) " + q.getOptionA());
+            binding.tvOptBText.setText("B) " + q.getOptionB());
+            binding.tvOptCText.setText("C) " + q.getOptionC());
+            binding.tvOptDText.setText("D) " + q.getOptionD());
+
+            if (q.hasOptionE()) {
+                binding.layoutOptE.setVisibility(View.VISIBLE);
+                binding.tvOptEText.setText("E) " + q.getOptionE());
+            } else {
+                binding.layoutOptE.setVisibility(View.GONE);
+            }
+
+            updateOptionStyles(q.getSelectedOption());
+
+        } else if (q.isTrueFalse()) {
+            binding.layoutOptionsContainer.setVisibility(View.VISIBLE);
+            binding.tilUserTextAnswer.setVisibility(View.GONE);
+
+            binding.layoutOptA.setVisibility(View.VISIBLE);
+            binding.layoutOptB.setVisibility(View.VISIBLE);
+            binding.layoutOptC.setVisibility(View.GONE);
+            binding.layoutOptD.setVisibility(View.GONE);
+            binding.layoutOptE.setVisibility(View.GONE);
+
+            binding.tvOptAText.setText("True");
+            binding.tvOptBText.setText("False");
+
+            updateOptionStyles(q.getSelectedOption());
+
+        } else {
+            // Text based answers (Blank, Matching, Workout)
+            binding.layoutOptionsContainer.setVisibility(View.GONE);
+            binding.tilUserTextAnswer.setVisibility(View.VISIBLE);
+
+            binding.etUserTextAnswer.setText(q.getUserTextAnswer() != null ? q.getUserTextAnswer() : "");
+            if (binding.etUserTextAnswer.getText() != null) {
+                binding.etUserTextAnswer.setSelection(binding.etUserTextAnswer.getText().length());
+            }
+        }
 
         binding.btnPrevQuestion.setEnabled(index > 0);
 
@@ -173,7 +253,11 @@ public class TakeExamActivity extends AppCompatActivity {
     private void confirmSubmit() {
         int unanswered = 0;
         for (Question q : questionList) {
-            if (q.getSelectedOption() == -1) unanswered++;
+            if (q.isMCQ() || q.isTrueFalse()) {
+                if (q.getSelectedOption() == -1) unanswered++;
+            } else {
+                if (q.getUserTextAnswer() == null || q.getUserTextAnswer().trim().isEmpty()) unanswered++;
+            }
         }
 
         String msg = unanswered > 0 ?
@@ -191,8 +275,8 @@ public class TakeExamActivity extends AppCompatActivity {
     private void confirmExit() {
         new AlertDialog.Builder(this)
                 .setTitle("Exit Exam")
-                .setMessage("Are you sure you want to exit? Your progress will be lost.")
-                .setPositiveButton("Exit", (dialog, which) -> finish())
+                .setMessage("Are you sure you want to exit? If you exit now, your exam will be automatically submitted.")
+                .setPositiveButton("Submit & Exit", (dialog, which) -> submitExam())
                 .setNegativeButton("Cancel", null)
                 .show();
     }
@@ -207,16 +291,45 @@ public class TakeExamActivity extends AppCompatActivity {
 
         int correctCount = 0;
         int wrongCount = 0;
-        for (Question q : questionList) {
-            if (q.getSelectedOption() == q.getCorrectOption()) {
+        int totalEarnedPoints = 0;
+        int maxPossiblePoints = 0;
+
+        StringBuilder answersBuilder = new StringBuilder();
+
+        for (int i = 0; i < questionList.size(); i++) {
+            Question q = questionList.get(i);
+            maxPossiblePoints += q.getPoints();
+
+            boolean isCorrect = false;
+            if (q.isMCQ() || q.isTrueFalse()) {
+                if (q.getSelectedOption() == q.getCorrectOption()) {
+                    isCorrect = true;
+                }
+                answersBuilder.append(q.getSelectedOption());
+            } else {
+                String userAns = q.getUserTextAnswer() != null ? q.getUserTextAnswer().trim() : "";
+                String targetAns = q.getCorrectTextAnswer() != null ? q.getCorrectTextAnswer().trim() : "";
+
+                if (!userAns.isEmpty() && targetAns.equalsIgnoreCase(userAns)) {
+                    isCorrect = true;
+                }
+                answersBuilder.append(userAns.replace(",", ";"));
+            }
+
+            if (isCorrect) {
                 correctCount++;
-            } else if (q.getSelectedOption() != -1) {
+                totalEarnedPoints += q.getPoints();
+            } else {
                 wrongCount++;
+            }
+
+            if (i < questionList.size() - 1) {
+                answersBuilder.append(",");
             }
         }
 
         int totalQuestions = questionList.size();
-        double scorePercent = (correctCount / (double) totalQuestions) * 100.0;
+        double scorePercent = maxPossiblePoints > 0 ? ((double) totalEarnedPoints / maxPossiblePoints) * 100.0 : 0.0;
         boolean isPassed = scorePercent >= exam.getPassMarkPercent();
         int timeTakenSeconds = (int) ((totalDurationMillis - millisLeft) / 1000);
 
@@ -232,7 +345,8 @@ public class TakeExamActivity extends AppCompatActivity {
                 wrongCount,
                 timeTakenSeconds,
                 timeStamp,
-                isPassed
+                isPassed,
+                answersBuilder.toString()
         );
         result.setExamTitle(exam.getTitle());
         result.setUserName(currentUser != null ? currentUser.getName() : "");
@@ -243,9 +357,23 @@ public class TakeExamActivity extends AppCompatActivity {
         ExamDataHolder.getInstance().setCurrentResult(result);
         ExamDataHolder.getInstance().setQuestions(questionList);
 
-        Intent intent = new Intent(this, ExamResultActivity.class);
-        startActivity(intent);
-        finish();
+        // Check immediate result permission (Requirement 2)
+        if (exam.isPractice() || exam.isShowResultImmediately()) {
+            Intent intent = new Intent(this, ExamResultActivity.class);
+            startActivity(intent);
+            finish();
+        } else {
+            showPendingTeacherReleaseDialog();
+        }
+    }
+
+    private void showPendingTeacherReleaseDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Exam Submitted Successfully")
+                .setMessage("Your official exam has been submitted! Your teacher will release results after reviewing responses.")
+                .setCancelable(false)
+                .setPositiveButton("Back to Dashboard", (dialog, which) -> finish())
+                .show();
     }
 
     @Override

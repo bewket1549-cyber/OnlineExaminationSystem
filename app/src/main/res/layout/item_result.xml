@@ -7,7 +7,7 @@
     android:layout_marginVertical="6dp"
     app:cardCornerRadius="14dp"
     app:cardElevation="1dp"
-    app:strokeColor="#E2E8F0"
+    app:strokeColor="#CBD5E1"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -38,8 +38,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="Student: John Doe"
-                android:textColor="@color/text_secondary"
+                android:textColor="@color/text_primary"
                 android:textSize="13sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
 
             <TextView
@@ -47,7 +48,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Correct: 4/5 | Time: 2m 30s"
+                android:text="Correct: 4/5 | Duration: 2m 30s"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
@@ -56,9 +57,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="2025-02-15 14:30"
-                android:textColor="@color/text_muted"
-                android:textSize="11sp" />
+                android:text="Submitted on: 2025-02-15 at 14:30"
+                android:textColor="@color/primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout

@@ -7,7 +7,7 @@
     android:layout_marginVertical="8dp"
     app:cardCornerRadius="16dp"
     app:cardElevation="2dp"
-    app:strokeColor="#E2E8F0"
+    app:strokeColor="#CBD5E1"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -16,6 +16,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
+        <!-- Top Status Bar -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -32,6 +33,19 @@
                 android:text="Question 1"
                 android:textColor="@color/primary"
                 android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvRevTypeBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="#FEF3C7"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="Multiple Choice"
+                android:textColor="#D97706"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <View
@@ -58,12 +72,13 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="Question text..."
-            android:textColor="@color/text_primary"
+            android:textColor="#0F172A"
             android:textSize="16sp"
             android:textStyle="bold" />
 
-        <!-- Options Container -->
+        <!-- Options Container (MCQ & TF) -->
         <LinearLayout
+            android:id="@+id/layoutRevOptions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -77,8 +92,9 @@
                 android:background="@drawable/bg_option_default"
                 android:padding="12dp"
                 android:text="A) Option A"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
+                android:textColor="#0F172A"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvRevOptB"
@@ -88,8 +104,9 @@
                 android:background="@drawable/bg_option_default"
                 android:padding="12dp"
                 android:text="B) Option B"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
+                android:textColor="#0F172A"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvRevOptC"
@@ -99,8 +116,9 @@
                 android:background="@drawable/bg_option_default"
                 android:padding="12dp"
                 android:text="C) Option C"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
+                android:textColor="#0F172A"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvRevOptD"
@@ -109,10 +127,45 @@
                 android:background="@drawable/bg_option_default"
                 android:padding="12dp"
                 android:text="D) Option D"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
+                android:textColor="#0F172A"
+                android:textSize="14sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Text Answer Display Container (Blank, Matching, Workout) -->
+        <LinearLayout
+            android:id="@+id/layoutRevTextAnswers"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvRevUserResponse"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_option_default"
+                android:padding="12dp"
+                android:text="Student Answer: ..."
+                android:textColor="#0F172A"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvRevTargetResponse"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_option_correct"
+                android:padding="12dp"
+                android:text="Model Answer: ..."
+                android:textColor="@color/pass_green"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Explanation -->
         <LinearLayout
             android:id="@+id/layoutExplanation"
             android:layout_width="match_parent"
@@ -125,7 +178,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Explanation:"
+                android:text="Explanation / Notes:"
                 android:textColor="@color/primary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -135,7 +188,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Detailed explanation of the correct answer..."
+                android:text="Explanation text..."
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
         </LinearLayout>

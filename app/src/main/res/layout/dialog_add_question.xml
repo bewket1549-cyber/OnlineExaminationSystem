@@ -13,10 +13,76 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Add Question"
+            android:text="Add New Question"
             android:textColor="@color/text_primary"
             android:textSize="20sp"
             android:textStyle="bold" />
+
+        <!-- Select Question Type -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="Question Format / Type:"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rgQuestionType"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:checkedButton="@+id/rbTypeMCQ"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/rbTypeMCQ"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Multiple Choice (MCQ)" />
+
+            <RadioButton
+                android:id="@+id/rbTypeTrueFalse"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="True / False" />
+
+            <RadioButton
+                android:id="@+id/rbTypeBlank"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Fill in Blank" />
+
+            <RadioButton
+                android:id="@+id/rbTypeMatching"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Matching Item" />
+
+            <RadioButton
+                android:id="@+id/rbTypeWorkout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Workout / Essay" />
+        </RadioGroup>
+
+        <!-- Points / Marks Input -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilPoints"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="Question Points / Marks (e.g. 2 or 5)">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etPoints"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:text="2" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Question Text -->
         <com.google.android.material.textfield.TextInputLayout
@@ -25,7 +91,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="Question Text">
+            android:hint="Question Statement / Prompt">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etAddQText"
@@ -35,121 +101,255 @@
                 android:minLines="2" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Option A -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilOptA"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        <!-- Container for MCQ Options (A, B, C, D, E) -->
+        <LinearLayout
+            android:id="@+id/layoutMcqOptions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:hint="Option A">
+            android:orientation="vertical">
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etOptA"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Option A">
 
-        <!-- Option B -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilOptB"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:hint="Option B">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etOptA"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etOptB"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Option B">
 
-        <!-- Option C -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilOptC"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:hint="Option C">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etOptB"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etOptC"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Option C">
 
-        <!-- Option D -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilOptD"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:hint="Option D">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etOptC"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etOptD"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Option D">
 
-        <!-- Correct Option Selection -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="Select Correct Answer:"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etOptD"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </com.google.android.material.textfield.TextInputLayout>
 
-        <RadioGroup
-            android:id="@+id/rgCorrectOpt"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Option E (Optional 5th Choice)">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etOptE"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Correct Option Choice for MCQ -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Correct MCQ Choice:"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <RadioGroup
+                android:id="@+id/rgCorrectOpt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:checkedButton="@+id/rbOptA"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/rbOptA"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="A" />
+
+                <RadioButton
+                    android:id="@+id/rbOptB"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="B" />
+
+                <RadioButton
+                    android:id="@+id/rbOptC"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="C" />
+
+                <RadioButton
+                    android:id="@+id/rbOptD"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="D" />
+
+                <RadioButton
+                    android:id="@+id/rbOptE"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="E" />
+            </RadioGroup>
+        </LinearLayout>
+
+        <!-- Container for True / False -->
+        <LinearLayout
+            android:id="@+id/layoutTrueFalse"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:checkedButton="@+id/rbOptA"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:visibility="gone">
 
-            <RadioButton
-                android:id="@+id/rbOptA"
-                android:layout_width="0dp"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="A" />
+                android:layout_marginTop="12dp"
+                android:text="Correct True/False Answer:"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
-            <RadioButton
-                android:id="@+id/rbOptB"
-                android:layout_width="0dp"
+            <RadioGroup
+                android:id="@+id/rgTrueFalse"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="B" />
+                android:layout_marginTop="4dp"
+                android:checkedButton="@+id/rbTrue"
+                android:orientation="horizontal">
 
-            <RadioButton
-                android:id="@+id/rbOptC"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="C" />
+                <RadioButton
+                    android:id="@+id/rbTrue"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="True" />
 
-            <RadioButton
-                android:id="@+id/rbOptD"
-                android:layout_width="0dp"
+                <RadioButton
+                    android:id="@+id/rbFalse"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="False" />
+            </RadioGroup>
+        </LinearLayout>
+
+        <!-- Container for Matching Questions -->
+        <LinearLayout
+            android:id="@+id/layoutMatching"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="D" />
-        </RadioGroup>
+                android:layout_marginTop="10dp"
+                android:hint="Column A Items (e.g. 1. CPU, 2. RAM)">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etMatchingColA"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textMultiLine" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Column B Items (e.g. A. Memory, B. Processor)">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etMatchingColB"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textMultiLine" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Correct Matching Pairs (e.g. 1-B, 2-A)">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etMatchingKey"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <!-- Container for Blank / Workout Answers -->
+        <LinearLayout
+            android:id="@+id/layoutTextAnswers"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilTextAnswer"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:hint="Correct Answer / Model Solution">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etCorrectTextAnswer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textMultiLine" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
 
         <!-- Explanation -->
         <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilExplanation"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:hint="Explanation (Optional)">
+            android:layout_marginTop="12dp"
+            android:hint="Explanation / Grading Guidance (Optional)">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etExplanation"

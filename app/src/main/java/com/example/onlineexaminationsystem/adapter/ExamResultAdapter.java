@@ -18,11 +18,22 @@ import java.util.Locale;
 
 public class ExamResultAdapter extends RecyclerView.Adapter<ExamResultAdapter.ResultViewHolder> {
 
+    public interface OnResultClickListener {
+        void onResultClick(ExamResult result);
+    }
+
     private List<ExamResult> resultList = new ArrayList<>();
     private final boolean showStudentName;
+    private final OnResultClickListener listener;
 
     public ExamResultAdapter(boolean showStudentName) {
         this.showStudentName = showStudentName;
+        this.listener = null;
+    }
+
+    public ExamResultAdapter(boolean showStudentName, OnResultClickListener listener) {
+        this.showStudentName = showStudentName;
+        this.listener = listener;
     }
 
     public void setResults(List<ExamResult> results) {
@@ -51,12 +62,12 @@ public class ExamResultAdapter extends RecyclerView.Adapter<ExamResultAdapter.Re
 
         int mins = res.getTimeTakenSeconds() / 60;
         int secs = res.getTimeTakenSeconds() % 60;
-        String timeStr = String.format(Locale.getDefault(), "%dm %ds", mins, secs);
+        String durationStr = String.format(Locale.getDefault(), "%dm %ds", mins, secs);
 
-        holder.tvDetails.setText(String.format(Locale.getDefault(), "Correct: %d/%d | Time: %s",
-                res.getCorrectCount(), res.getTotalQuestions(), timeStr));
+        holder.tvDetails.setText(String.format(Locale.getDefault(), "Correct: %d/%d | Duration: %s",
+                res.getCorrectCount(), res.getTotalQuestions(), durationStr));
 
-        holder.tvDate.setText(res.getTimestamp() != null ? res.getTimestamp() : "");
+        holder.tvDate.setText("Submitted at: " + (res.getTimestamp() != null ? res.getTimestamp() : "N/A"));
         holder.tvScore.setText(String.format(Locale.getDefault(), "%.0f%%", res.getScore()));
 
         if (res.isPassed()) {
@@ -68,6 +79,10 @@ public class ExamResultAdapter extends RecyclerView.Adapter<ExamResultAdapter.Re
             holder.tvBadge.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_fail));
             holder.tvBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.fail_red));
         }
+
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) listener.onResultClick(res);
+        });
     }
 
     @Override

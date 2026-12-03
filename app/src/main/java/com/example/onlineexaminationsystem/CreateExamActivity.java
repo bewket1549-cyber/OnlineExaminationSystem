@@ -20,6 +20,9 @@ public class CreateExamActivity extends AppCompatActivity {
     private SessionManager sessionManager;
     private User currentUser;
 
+    private int editExamId = -1;
+    private Exam existingExam;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -30,10 +33,56 @@ public class CreateExamActivity extends AppCompatActivity {
         sessionManager = new SessionManager(this);
         currentUser = sessionManager.getUserDetails();
 
+        editExamId = getIntent().getIntExtra("EDIT_EXAM_ID", -1);
+
         binding.toolbarCreateExam.setNavigationIcon(android.R.drawable.ic_menu_revert);
         binding.toolbarCreateExam.setNavigationOnClickListener(v -> finish());
 
+        // Default permission toggles based on radio choice
+        binding.rgExamType.setOnCheckedChangeListener((group, checkedId) -> {
+            if (editExamId == -1) { // Only auto-set permission default when creating new exam
+                if (checkedId == R.id.rbPracticeType) {
+                    binding.switchPublishPermission.setChecked(true);
+                    binding.switchImmediateResult.setChecked(true);
+                } else if (checkedId == R.id.rbOfficialType) {
+                    binding.switchPublishPermission.setChecked(false);
+                    binding.switchImmediateResult.setChecked(false);
+                }
+            }
+        });
+
+        if (editExamId != -1) {
+            existingExam = dbHelper.getExamById(editExamId);
+            if (existingExam != null) {
+                populateFieldsForEdit();
+            }
+        }
+
+        // Restrict exam duration editing to Admin only if students have taken exam (Requirement 5)
+        if (editExamId != -1 && existingExam != null && dbHelper.hasAnyStudentTakenExam(editExamId) && currentUser != null && !currentUser.isAdmin()) {
+            binding.etCreateExamDuration.setEnabled(false);
+            binding.tilExamDuration.setHelperText("Students have started this exam. Duration extension requires System Admin.");
+        }
+
         binding.btnCreateExamSubmit.setOnClickListener(v -> saveExam());
+    }
+
+    private void populateFieldsForEdit() {
+        binding.toolbarCreateExam.setTitle("Edit Exam");
+        binding.etCreateExamTitle.setText(existingExam.getTitle());
+        binding.etCreateExamSubject.setText(existingExam.getSubject());
+        binding.etCreateExamDuration.setText(String.valueOf(existingExam.getDurationMinutes()));
+        binding.etCreateExamPassMark.setText(String.valueOf(existingExam.getPassMarkPercent()));
+
+        if (existingExam.isPractice()) {
+            binding.rbPracticeType.setChecked(true);
+        } else {
+            binding.rbOfficialType.setChecked(true);
+        }
+
+        binding.switchPublishPermission.setChecked(existingExam.isPublished());
+        binding.switchImmediateResult.setChecked(existingExam.isShowResultImmediately());
+        binding.btnCreateExamSubmit.setText("Update Exam Settings");
     }
 
     private void saveExam() {
@@ -72,18 +121,42 @@ public class CreateExamActivity extends AppCompatActivity {
 
         int duration = Integer.parseInt(durationStr);
         int passMark = Integer.parseInt(passMarkStr);
+        String examType = binding.rbOfficialType.isChecked() ? Exam.TYPE_OFFICIAL : Exam.TYPE_PRACTICE;
+        boolean isPublished = binding.switchPublishPermission.isChecked();
+        boolean showResultImmediately = binding.switchImmediateResult.isChecked();
 
-        Exam exam = new Exam(title, subject, duration, passMark, currentUser != null ? currentUser.getId() : -1);
-        long examId = dbHelper.addExam(exam);
+        String dept = currentUser != null ? currentUser.getDepartment() : "";
+        String course = currentUser != null ? currentUser.getCourse() : "";
 
-        if (examId != -1) {
-            Toast.makeText(this, "Exam created! Add questions now.", Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(this, ManageQuestionsActivity.class);
-            intent.putExtra("EXAM_ID", (int) examId);
-            startActivity(intent);
-            finish();
+        if (editExamId != -1 && existingExam != null) {
+            existingExam.setTitle(title);
+            existingExam.setSubject(subject);
+            existingExam.setDurationMinutes(duration);
+            existingExam.setPassMarkPercent(passMark);
+            existingExam.setExamType(examType);
+            existingExam.setPublished(isPublished);
+            existingExam.setShowResultImmediately(showResultImmediately);
+
+            boolean success = dbHelper.updateExam(existingExam);
+            if (success) {
+                Toast.makeText(this, "Exam updated successfully!", Toast.LENGTH_SHORT).show();
+                finish();
+            } else {
+                Toast.makeText(this, "Failed to update exam", Toast.LENGTH_SHORT).show();
+            }
         } else {
-            Toast.makeText(this, "Failed to create exam", Toast.LENGTH_SHORT).show();
+            Exam exam = new Exam(title, subject, dept, course, duration, passMark, currentUser != null ? currentUser.getId() : -1, examType, isPublished, showResultImmediately);
+            long examId = dbHelper.addExam(exam);
+
+            if (examId != -1) {
+                Toast.makeText(this, "Exam created! Add questions now.", Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent(this, ManageQuestionsActivity.class);
+                intent.putExtra("EXAM_ID", (int) examId);
+                startActivity(intent);
+                finish();
+            } else {
+                Toast.makeText(this, "Failed to create exam", Toast.LENGTH_SHORT).show();
+            }
         }
     }
 }

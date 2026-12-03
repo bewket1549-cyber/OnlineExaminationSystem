@@ -66,12 +66,12 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        String role = binding.rbTeacher.isChecked() ? "TEACHER" : "STUDENT";
-        User user = new User(name, email, password, role);
+        String role = binding.rbTeacher.isChecked() ? User.ROLE_TEACHER : User.ROLE_STUDENT;
+        User user = new User("USR001", name, email, password, role, "General", "All", "", "Male");
 
         boolean success = dbHelper.registerUser(user);
         if (success) {
-            User authenticatedUser = dbHelper.authenticateUser(email, password);
+            User authenticatedUser = dbHelper.authenticateUser(email, password, role);
             if (authenticatedUser != null) {
                 sessionManager.createLoginSession(authenticatedUser);
                 Toast.makeText(this, "Account created successfully!", Toast.LENGTH_SHORT).show();

@@ -6,7 +6,7 @@
     android:background="@color/background_light"
     android:orientation="vertical">
 
-    <!-- Top Toolbar / Timer Bar -->
+    <!-- Top Toolbar / Timer Bar (Exit 'X' icon removed) -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -20,24 +20,15 @@
             android:orientation="horizontal"
             android:paddingHorizontal="16dp">
 
-            <ImageButton
-                android:id="@+id/btnExitExam"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Exit Exam"
-                android:src="@android:drawable/ic_menu_close_clear_cancel"
-                app:tint="@color/text_primary" />
-
             <TextView
                 android:id="@+id/tvExamHeaderTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="12dp"
+                android:layout_marginEnd="12dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Android Fundamentals"
+                android:text="Exam Title"
                 android:textColor="@color/text_primary"
                 android:textSize="17sp"
                 android:textStyle="bold" />
@@ -102,135 +93,248 @@
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
+                <TextView
+                    android:id="@+id/tvQuestionTypeTag"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="#FEF3C7"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
+                    android:text="Multiple Choice"
+                    android:textColor="#D97706"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
                 <View
                     android:layout_width="0dp"
                     android:layout_height="0dp"
                     android:layout_weight="1" />
 
                 <TextView
-                    android:id="@+id/tvQuestionStatus"
+                    android:id="@+id/tvQuestionPointsTag"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Single Choice"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:background="@drawable/bg_badge_pass"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
+                    android:text="⭐ 2 Marks"
+                    android:textColor="@color/pass_green"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <!-- Question Card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="14dp"
+                app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-                app:strokeColor="#E2E8F0"
+                app:cardElevation="3dp"
+                app:strokeColor="#CBD5E1"
                 app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/tvTakeQuestionText"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:padding="20dp"
-                    android:text="Which Android component presents a user interface screen?"
-                    android:textColor="@color/text_primary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <TextView
+                        android:id="@+id/tvTakeQuestionText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Question text..."
+                        android:textColor="#0F172A"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <!-- Matching Columns Display (Visible only for Matching format) -->
+                    <LinearLayout
+                        android:id="@+id/layoutMatchingDisplay"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="#F8FAFC"
+                        android:orientation="vertical"
+                        android:padding="12dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvMatchingColAText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Column A: ..."
+                            android:textColor="#0F172A"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvMatchingColBText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="Column B: ..."
+                            android:textColor="#0F172A"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Options Container -->
+            <!-- Question Instruction Directive Banner -->
             <TextView
-                android:layout_width="wrap_content"
+                android:id="@+id/tvQuestionInstruction"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:text="Select an answer:"
-                android:textColor="@color/text_secondary"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="10dp"
+                android:background="#EFF6FF"
+                android:padding="10dp"
+                android:text="Select the correct option from choices below:"
+                android:textColor="@color/primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
+            <!-- Options Container (MCQ & True/False) -->
             <LinearLayout
-                android:id="@+id/layoutOptA"
+                android:id="@+id/layoutOptionsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_option_default"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="16dp">
+                android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/tvOptAText"
+                <LinearLayout
+                    android:id="@+id/layoutOptA"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="A) Service"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_option_default"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tvOptAText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="A) Option A"
+                        android:textColor="#0F172A"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/layoutOptB"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_option_default"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tvOptBText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="B) Option B"
+                        android:textColor="#0F172A"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/layoutOptC"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_option_default"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tvOptCText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="C) Option C"
+                        android:textColor="#0F172A"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/layoutOptD"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_option_default"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tvOptDText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="D) Option D"
+                        android:textColor="#0F172A"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/layoutOptE"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_option_default"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvOptEText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="E) Option E"
+                        android:textColor="#0F172A"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/layoutOptB"
+            <!-- Text Answer Input Container (Blank Space, Matching, Workout) -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilUserTextAnswer"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_option_default"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="16dp">
+                android:hint="Type your response / answer here..."
+                android:visibility="gone">
 
-                <TextView
-                    android:id="@+id/tvOptBText"
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etUserTextAnswer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="B) BroadcastReceiver"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/layoutOptC"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_option_default"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="16dp">
-
-                <TextView
-                    android:id="@+id/tvOptCText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="C) Activity"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/layoutOptD"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_option_default"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="16dp">
-
-                <TextView
-                    android:id="@+id/tvOptDText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="D) ContentProvider"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-            </LinearLayout>
+                    android:inputType="textMultiLine"
+                    android:minLines="3"
+                    android:textColor="#0F172A"
+                    android:textSize="16sp" />
+            </com.google.android.material.textfield.TextInputLayout>
 
         </LinearLayout>
     </ScrollView>
@@ -271,7 +375,7 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:backgroundTint="@color/pass_green"
-            android:text="Submit"
+            android:text="Submit Exam"
             android:visibility="gone"
             app:cornerRadius="12dp" />
     </LinearLayout>
