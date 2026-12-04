@@ -3,14 +3,23 @@ package com.example.onlineexaminationsystem;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.onlineexaminationsystem.database.DatabaseHelper;
 import com.example.onlineexaminationsystem.databinding.ActivityRegisterBinding;
+import com.example.onlineexaminationsystem.model.Course;
+import com.example.onlineexaminationsystem.model.Department;
 import com.example.onlineexaminationsystem.model.User;
 import com.example.onlineexaminationsystem.utils.SessionManager;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class RegisterActivity extends AppCompatActivity {
 
@@ -27,9 +36,59 @@ public class RegisterActivity extends AppCompatActivity {
         dbHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
 
-        binding.btnRegister.setOnClickListener(v -> performRegistration());
+        setupDepartmentAndYearSpinners();
 
+        binding.rgRole.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId == R.id.rbStudent) {
+                binding.layoutSelfRegYear.setVisibility(View.VISIBLE);
+            } else {
+                binding.layoutSelfRegYear.setVisibility(View.GONE);
+            }
+        });
+
+        binding.btnRegister.setOnClickListener(v -> performRegistration());
         binding.tvLoginLink.setOnClickListener(v -> finish());
+    }
+
+    private void setupDepartmentAndYearSpinners() {
+        List<Department> depts = dbHelper.getAllDepartments();
+        List<Course> courses = dbHelper.getAllCourses();
+
+        // Requirement 1: Check if department and course exist before allowing registration!
+        if (depts.isEmpty() || courses.isEmpty()) {
+            binding.btnRegister.setEnabled(false);
+            new AlertDialog.Builder(this)
+                    .setTitle("Registration Unavailable")
+                    .setMessage("Departments and Courses have not been created yet by the System Admin. Registration is currently disabled.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
+
+        ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, depts);
+        deptAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.spinnerSelfRegDept.setAdapter(deptAdapter);
+
+        // Requirement 4: Academic Year Spinner limited to Selected Department's duration
+        binding.spinnerSelfRegDept.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                Department selectedDept = (Department) parent.getItemAtPosition(position);
+                if (selectedDept != null) {
+                    List<String> yearsList = new ArrayList<>();
+                    int duration = selectedDept.getYearsDuration() > 0 ? selectedDept.getYearsDuration() : 4;
+                    for (int i = 1; i <= duration; i++) {
+                        yearsList.add("Year " + i);
+                    }
+                    ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(RegisterActivity.this, android.R.layout.simple_spinner_item, yearsList);
+                    yearAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                    binding.spinnerSelfRegYear.setAdapter(yearAdapter);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
     }
 
     private void performRegistration() {
@@ -66,8 +125,38 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
+        Department selectedDept = (Department) binding.spinnerSelfRegDept.getSelectedItem();
+        if (selectedDept == null) {
+            Toast.makeText(this, "Department selection is required.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         String role = binding.rbTeacher.isChecked() ? User.ROLE_TEACHER : User.ROLE_STUDENT;
-        User user = new User("USR001", name, email, password, role, "General", "All", "", "Male");
+        int academicYear = binding.spinnerSelfRegYear.getSelectedItemPosition() + 1;
+        String userCode = (role.equals(User.ROLE_STUDENT) ? "STU" : "TCH") + (System.currentTimeMillis() % 10000);
+
+        String deptStr = selectedDept.getCode();
+        String courseStr = "";
+
+        if (User.ROLE_STUDENT.equalsIgnoreCase(role)) {
+            // Requirement 6: Automatically assign courses for student's department and academic year!
+            List<Course> autoCourses = dbHelper.getCoursesByDeptAndYear(deptStr, academicYear);
+            List<String> courseNames = new ArrayList<>();
+            for (Course c : autoCourses) {
+                courseNames.add(c.getTitle());
+            }
+            courseStr = TextUtils.join(", ", courseNames);
+        } else {
+            // Teacher self-registration assigns courses belonging to department
+            List<Course> deptCourses = dbHelper.getCoursesByDepartment(deptStr);
+            List<String> courseNames = new ArrayList<>();
+            for (Course c : deptCourses) {
+                courseNames.add(c.getTitle());
+            }
+            courseStr = TextUtils.join(", ", courseNames);
+        }
+
+        User user = new User(userCode, name, email, password, role, deptStr, courseStr, "", "Male", academicYear);
 
         boolean success = dbHelper.registerUser(user);
         if (success) {

@@ -3,15 +3,20 @@ package com.example.onlineexaminationsystem;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.onlineexaminationsystem.database.DatabaseHelper;
 import com.example.onlineexaminationsystem.databinding.ActivityCreateExamBinding;
+import com.example.onlineexaminationsystem.model.Course;
 import com.example.onlineexaminationsystem.model.Exam;
 import com.example.onlineexaminationsystem.model.User;
 import com.example.onlineexaminationsystem.utils.SessionManager;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class CreateExamActivity extends AppCompatActivity {
 
@@ -22,6 +27,7 @@ public class CreateExamActivity extends AppCompatActivity {
 
     private int editExamId = -1;
     private Exam existingExam;
+    private final List<String> availableCourseList = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,6 +43,8 @@ public class CreateExamActivity extends AppCompatActivity {
 
         binding.toolbarCreateExam.setNavigationIcon(android.R.drawable.ic_menu_revert);
         binding.toolbarCreateExam.setNavigationOnClickListener(v -> finish());
+
+        setupCourseSpinner();
 
         // Default permission toggles based on radio choice
         binding.rgExamType.setOnCheckedChangeListener((group, checkedId) -> {
@@ -58,21 +66,50 @@ public class CreateExamActivity extends AppCompatActivity {
             }
         }
 
-        // Restrict exam duration editing to Admin only if students have taken exam (Requirement 5)
+        // Restrict exam duration editing to Admin only if students have taken exam
         if (editExamId != -1 && existingExam != null && dbHelper.hasAnyStudentTakenExam(editExamId) && currentUser != null && !currentUser.isAdmin()) {
             binding.etCreateExamDuration.setEnabled(false);
-            binding.tilExamDuration.setHelperText("Students have started this exam. Duration extension requires System Admin.");
+            binding.tilExamDuration.setHelperText("Students have submitted this exam. Duration extension requires System Admin.");
         }
 
         binding.btnCreateExamSubmit.setOnClickListener(v -> saveExam());
     }
 
+    private void setupCourseSpinner() {
+        availableCourseList.clear();
+        if (currentUser != null && currentUser.isTeacher()) {
+            List<String> teacherCourses = currentUser.getCourseList();
+            if (teacherCourses != null && !teacherCourses.isEmpty()) {
+                availableCourseList.addAll(teacherCourses);
+            }
+        }
+
+        if (availableCourseList.isEmpty()) {
+            List<Course> allCourses = dbHelper.getAllCourses();
+            for (Course c : allCourses) {
+                availableCourseList.add(c.getTitle());
+            }
+        }
+
+        if (availableCourseList.isEmpty()) {
+            availableCourseList.add("General Course");
+        }
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, availableCourseList);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.spinnerExamCourse.setAdapter(adapter);
+    }
+
     private void populateFieldsForEdit() {
         binding.toolbarCreateExam.setTitle("Edit Exam");
         binding.etCreateExamTitle.setText(existingExam.getTitle());
-        binding.etCreateExamSubject.setText(existingExam.getSubject());
         binding.etCreateExamDuration.setText(String.valueOf(existingExam.getDurationMinutes()));
         binding.etCreateExamPassMark.setText(String.valueOf(existingExam.getPassMarkPercent()));
+
+        if (existingExam.getCourse() != null) {
+            int pos = availableCourseList.indexOf(existingExam.getCourse());
+            if (pos >= 0) binding.spinnerExamCourse.setSelection(pos);
+        }
 
         if (existingExam.isPractice()) {
             binding.rbPracticeType.setChecked(true);
@@ -87,7 +124,6 @@ public class CreateExamActivity extends AppCompatActivity {
 
     private void saveExam() {
         String title = binding.etCreateExamTitle.getText() != null ? binding.etCreateExamTitle.getText().toString().trim() : "";
-        String subject = binding.etCreateExamSubject.getText() != null ? binding.etCreateExamSubject.getText().toString().trim() : "";
         String durationStr = binding.etCreateExamDuration.getText() != null ? binding.etCreateExamDuration.getText().toString().trim() : "";
         String passMarkStr = binding.etCreateExamPassMark.getText() != null ? binding.etCreateExamPassMark.getText().toString().trim() : "";
 
@@ -96,13 +132,6 @@ public class CreateExamActivity extends AppCompatActivity {
             return;
         } else {
             binding.tilExamTitle.setError(null);
-        }
-
-        if (TextUtils.isEmpty(subject)) {
-            binding.tilExamSubject.setError("Subject is required");
-            return;
-        } else {
-            binding.tilExamSubject.setError(null);
         }
 
         if (TextUtils.isEmpty(durationStr)) {
@@ -125,12 +154,17 @@ public class CreateExamActivity extends AppCompatActivity {
         boolean isPublished = binding.switchPublishPermission.isChecked();
         boolean showResultImmediately = binding.switchImmediateResult.isChecked();
 
+        String selectedCourse = (binding.spinnerExamCourse.getSelectedItem() != null) ?
+                binding.spinnerExamCourse.getSelectedItem().toString() : "General Course";
+
         String dept = currentUser != null ? currentUser.getDepartment() : "";
-        String course = currentUser != null ? currentUser.getCourse() : "";
+        String course = selectedCourse;
 
         if (editExamId != -1 && existingExam != null) {
             existingExam.setTitle(title);
-            existingExam.setSubject(subject);
+            existingExam.setSubject(selectedCourse); // Subject automatically mapped to course (Req 8)
+            existingExam.setDepartment(dept);
+            existingExam.setCourse(course);
             existingExam.setDurationMinutes(duration);
             existingExam.setPassMarkPercent(passMark);
             existingExam.setExamType(examType);
@@ -145,7 +179,7 @@ public class CreateExamActivity extends AppCompatActivity {
                 Toast.makeText(this, "Failed to update exam", Toast.LENGTH_SHORT).show();
             }
         } else {
-            Exam exam = new Exam(title, subject, dept, course, duration, passMark, currentUser != null ? currentUser.getId() : -1, examType, isPublished, showResultImmediately);
+            Exam exam = new Exam(title, selectedCourse, dept, course, duration, passMark, currentUser != null ? currentUser.getId() : -1, examType, isPublished, showResultImmediately);
             long examId = dbHelper.addExam(exam);
 
             if (examId != -1) {

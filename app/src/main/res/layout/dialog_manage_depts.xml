@@ -19,7 +19,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:hint="Department Code (e.g. CS or ENG)">
+        android:hint="Department Code (e.g. CS, ENG, MED)">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etDeptCode"
@@ -41,5 +41,52 @@
             android:layout_height="wrap_content"
             android:inputType="textCapWords" />
     </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- Available Duration / Years Choice (4, 5, 6, 7 Years) -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Available Program Duration (Years):"
+        android:textColor="@color/text_primary"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <RadioGroup
+        android:id="@+id/rgDeptYears"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:checkedButton="@+id/rbYears4"
+        android:orientation="horizontal">
+
+        <RadioButton
+            android:id="@+id/rbYears4"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="4 Yrs" />
+
+        <RadioButton
+            android:id="@+id/rbYears5"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="5 Yrs" />
+
+        <RadioButton
+            android:id="@+id/rbYears6"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="6 Yrs" />
+
+        <RadioButton
+            android:id="@+id/rbYears7"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="7 Yrs" />
+    </RadioGroup>
 
 </LinearLayout>

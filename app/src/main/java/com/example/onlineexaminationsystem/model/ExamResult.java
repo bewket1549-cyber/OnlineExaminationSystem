@@ -12,6 +12,7 @@ public class ExamResult {
     private String timestamp;
     private boolean isPassed;
     private String userAnswers; // Comma separated selected options e.g. "0,2,1,-1,3"
+    private int cheatingWarnings = 0; // SafeExam browser warning count
 
     // Joined fields for display
     private String examTitle;
@@ -21,7 +22,7 @@ public class ExamResult {
 
     public ExamResult(int id, int userId, int examId, double score, int totalQuestions,
                       int correctCount, int wrongCount, int timeTakenSeconds, String timestamp,
-                      boolean isPassed, String userAnswers) {
+                      boolean isPassed, String userAnswers, int cheatingWarnings) {
         this.id = id;
         this.userId = userId;
         this.examId = examId;
@@ -33,6 +34,7 @@ public class ExamResult {
         this.timestamp = timestamp;
         this.isPassed = isPassed;
         this.userAnswers = userAnswers;
+        this.cheatingWarnings = cheatingWarnings;
     }
 
     public int getId() {
@@ -121,6 +123,14 @@ public class ExamResult {
 
     public void setUserAnswers(String userAnswers) {
         this.userAnswers = userAnswers;
+    }
+
+    public int getCheatingWarnings() {
+        return cheatingWarnings;
+    }
+
+    public void setCheatingWarnings(int cheatingWarnings) {
+        this.cheatingWarnings = cheatingWarnings;
     }
 
     public String getExamTitle() {

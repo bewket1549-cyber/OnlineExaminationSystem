@@ -6,6 +6,7 @@ import android.os.CountDownTimer;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -43,12 +44,20 @@ public class TakeExamActivity extends AppCompatActivity {
     private long millisLeft;
     private boolean isSubmitted = false;
 
+    // SafeExam Browser Anti-Cheating
+    private int warningCount = 0;
+    private static final int MAX_WARNINGS = 3;
+
     private LinearLayout[] optionLayouts;
     private TextView[] optionTextViews;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // SafeExam Mode 1: Block screenshots and screen capture
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+
         binding = ActivityTakeExamBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -93,6 +102,30 @@ public class TakeExamActivity extends AppCompatActivity {
 
         startTimer(exam.getDurationMinutes() * 60 * 1000L);
         displayQuestion(0);
+    }
+
+    // SafeExam Mode 2: Detect App Switching & Window Focus Loss
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus && !isSubmitted) {
+            handleCheatingViolation();
+        }
+    }
+
+    private void handleCheatingViolation() {
+        warningCount++;
+        if (warningCount >= MAX_WARNINGS) {
+            Toast.makeText(this, "⚠️ Exam terminated automatically due to repeated window switching!", Toast.LENGTH_LONG).show();
+            submitExam();
+        } else {
+            new AlertDialog.Builder(this)
+                    .setTitle("⚠️ Anti-Cheating Warning (" + warningCount + "/" + MAX_WARNINGS + ")")
+                    .setMessage("Leaving or switching away from the exam environment is strictly prohibited! Repeating this " + (MAX_WARNINGS - warningCount) + " more time(s) will automatically terminate your exam.")
+                    .setCancelable(false)
+                    .setPositiveButton("Return to Exam", null)
+                    .show();
+        }
     }
 
     private void setupOptionClickListeners() {
@@ -274,8 +307,8 @@ public class TakeExamActivity extends AppCompatActivity {
 
     private void confirmExit() {
         new AlertDialog.Builder(this)
-                .setTitle("Exit Exam")
-                .setMessage("Are you sure you want to exit? If you exit now, your exam will be automatically submitted.")
+                .setTitle("Exit Exam Environment")
+                .setMessage("Are you sure you want to exit? Exiting will auto-submit your current exam progress.")
                 .setPositiveButton("Submit & Exit", (dialog, which) -> submitExam())
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -346,7 +379,8 @@ public class TakeExamActivity extends AppCompatActivity {
                 timeTakenSeconds,
                 timeStamp,
                 isPassed,
-                answersBuilder.toString()
+                answersBuilder.toString(),
+                warningCount
         );
         result.setExamTitle(exam.getTitle());
         result.setUserName(currentUser != null ? currentUser.getName() : "");

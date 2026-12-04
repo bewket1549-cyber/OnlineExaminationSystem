@@ -15,6 +15,7 @@ public class User {
     private String course;
     private String phone;
     private String gender;
+    private int academicYear = 1; // Year 1, 2, 3, 4, 5, 6, 7
     private boolean isFirstLogin = false;
 
     public User() {
@@ -22,7 +23,8 @@ public class User {
     }
 
     public User(int id, String userCodeId, String name, String email, String password,
-                String role, String department, String course, String phone, String gender, boolean isFirstLogin) {
+                String role, String department, String course, String phone, String gender,
+                int academicYear, boolean isFirstLogin) {
         this.id = id;
         this.userCodeId = userCodeId;
         this.name = name;
@@ -33,11 +35,12 @@ public class User {
         this.course = course;
         this.phone = phone;
         this.gender = gender;
+        this.academicYear = academicYear > 0 ? academicYear : 1;
         this.isFirstLogin = isFirstLogin;
     }
 
     public User(String userCodeId, String name, String email, String password,
-                String role, String department, String course, String phone, String gender) {
+                String role, String department, String course, String phone, String gender, int academicYear) {
         this.userCodeId = userCodeId;
         this.name = name;
         this.email = email;
@@ -47,7 +50,7 @@ public class User {
         this.course = course;
         this.phone = phone;
         this.gender = gender;
-        // If password is default "123456", mark first login as true
+        this.academicYear = academicYear > 0 ? academicYear : 1;
         this.isFirstLogin = "123456".equals(password);
     }
 
@@ -131,6 +134,14 @@ public class User {
         this.gender = gender;
     }
 
+    public int getAcademicYear() {
+        return academicYear;
+    }
+
+    public void setAcademicYear(int academicYear) {
+        this.academicYear = academicYear;
+    }
+
     public boolean isFirstLogin() {
         return isFirstLogin;
     }
@@ -149,5 +160,33 @@ public class User {
 
     public boolean isStudent() {
         return ROLE_STUDENT.equalsIgnoreCase(role);
+    }
+
+    public java.util.List<String> getDepartmentList() {
+        java.util.List<String> list = new java.util.ArrayList<>();
+        if (department != null && !department.trim().isEmpty()) {
+            String[] parts = department.split(",");
+            for (String p : parts) {
+                String trimmed = p.trim();
+                if (!trimmed.isEmpty()) {
+                    list.add(trimmed);
+                }
+            }
+        }
+        return list;
+    }
+
+    public java.util.List<String> getCourseList() {
+        java.util.List<String> list = new java.util.ArrayList<>();
+        if (course != null && !course.trim().isEmpty()) {
+            String[] parts = course.split(",");
+            for (String p : parts) {
+                String trimmed = p.trim();
+                if (!trimmed.isEmpty()) {
+                    list.add(trimmed);
+                }
+            }
+        }
+        return list;
     }
 }

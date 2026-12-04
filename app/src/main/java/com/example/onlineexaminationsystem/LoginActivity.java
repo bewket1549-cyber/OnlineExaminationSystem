@@ -71,7 +71,7 @@ public class LoginActivity extends AppCompatActivity {
                     return;
                 }
 
-                User adminUser = new User("ADM001", name, email, password, User.ROLE_ADMIN, "General", "All", "", "Male");
+                User adminUser = new User("ADM001", name, email, password, User.ROLE_ADMIN, "ADMIN", "ADMIN", "", "Male", 1);
                 adminUser.setFirstLogin(false); // Admin sets their own password
 
                 boolean success = dbHelper.registerUser(adminUser);
