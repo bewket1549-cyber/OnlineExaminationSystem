@@ -140,14 +140,14 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="📝 Practice Test (የመለማመጃ)" />
+                        android:text="📝 Practice Test" />
 
                     <RadioButton
                         android:id="@+id/rbOfficialType"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="🎓 Official Exam (ፈተና)" />
+                        android:text="🎓 Official Exam" />
                 </RadioGroup>
 
                 <!-- Permission Toggle Switch -->

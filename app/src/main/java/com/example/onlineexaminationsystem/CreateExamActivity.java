@@ -46,14 +46,14 @@ public class CreateExamActivity extends AppCompatActivity {
 
         setupCourseSpinner();
 
-        // Default permission toggles based on radio choice
+        // Default permission toggles based on radio choice (Default published = true for both so student gets access!)
+        binding.switchPublishPermission.setChecked(true);
         binding.rgExamType.setOnCheckedChangeListener((group, checkedId) -> {
-            if (editExamId == -1) { // Only auto-set permission default when creating new exam
+            if (editExamId == -1) {
+                binding.switchPublishPermission.setChecked(true);
                 if (checkedId == R.id.rbPracticeType) {
-                    binding.switchPublishPermission.setChecked(true);
                     binding.switchImmediateResult.setChecked(true);
                 } else if (checkedId == R.id.rbOfficialType) {
-                    binding.switchPublishPermission.setChecked(false);
                     binding.switchImmediateResult.setChecked(false);
                 }
             }
@@ -95,8 +95,8 @@ public class CreateExamActivity extends AppCompatActivity {
             availableCourseList.add("General Course");
         }
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, availableCourseList);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, R.layout.item_spinner, availableCourseList);
+        adapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
         binding.spinnerExamCourse.setAdapter(adapter);
     }
 
@@ -157,12 +157,16 @@ public class CreateExamActivity extends AppCompatActivity {
         String selectedCourse = (binding.spinnerExamCourse.getSelectedItem() != null) ?
                 binding.spinnerExamCourse.getSelectedItem().toString() : "General Course";
 
-        String dept = currentUser != null ? currentUser.getDepartment() : "";
+        Course cObj = dbHelper.getCourseByTitle(selectedCourse);
+        String dept = (cObj != null && cObj.getDepartmentCode() != null && !cObj.getDepartmentCode().isEmpty()) ?
+                cObj.getDepartmentCode() :
+                (currentUser != null ? currentUser.getDepartment() : "");
+
         String course = selectedCourse;
 
         if (editExamId != -1 && existingExam != null) {
             existingExam.setTitle(title);
-            existingExam.setSubject(selectedCourse); // Subject automatically mapped to course (Req 8)
+            existingExam.setSubject(selectedCourse); // Subject automatically mapped to course
             existingExam.setDepartment(dept);
             existingExam.setCourse(course);
             existingExam.setDurationMinutes(duration);

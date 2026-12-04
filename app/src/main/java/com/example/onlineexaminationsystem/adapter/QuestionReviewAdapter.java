@@ -89,8 +89,8 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
                 holder.tvOptC.setVisibility(View.GONE);
                 holder.tvOptD.setVisibility(View.GONE);
 
-                holder.tvOptA.setText("True (እውነት)");
-                holder.tvOptB.setText("False (ሐሰት)");
+                holder.tvOptA.setText("True");
+                holder.tvOptB.setText("False");
 
                 TextView[] tfViews = {holder.tvOptA, holder.tvOptB};
                 for (int i = 0; i < 2; i++) {
