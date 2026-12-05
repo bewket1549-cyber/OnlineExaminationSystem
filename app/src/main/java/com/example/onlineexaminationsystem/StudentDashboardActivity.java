@@ -133,24 +133,23 @@ public class StudentDashboardActivity extends AppCompatActivity {
     }
 
     private void loadDataForTab() {
-        String userDept = currentUser != null ? currentUser.getDepartment() : "";
-        int userYear = currentUser != null ? currentUser.getAcademicYear() : 1;
+        if (currentUser == null) return;
 
         if (currentTabPosition == 0) {
-            // Practice Tests (Strictly matching department & academic year courses)
+            // Practice Tests (Strictly matching student's assigned courses)
             binding.layoutAvailableExams.setVisibility(View.VISIBLE);
             binding.layoutHistory.setVisibility(View.GONE);
 
-            List<Exam> practiceExams = dbHelper.getExamsForStudentByDeptAndYear(userDept, userYear, Exam.TYPE_PRACTICE);
+            List<Exam> practiceExams = dbHelper.getExamsForStudent(currentUser, Exam.TYPE_PRACTICE);
             examAdapter.setExams(practiceExams);
             binding.tvEmptyExams.setVisibility(practiceExams.isEmpty() ? View.VISIBLE : View.GONE);
 
         } else if (currentTabPosition == 1) {
-            // Official Exams (Strictly matching department & academic year courses)
+            // Official Exams (Strictly matching student's assigned courses)
             binding.layoutAvailableExams.setVisibility(View.VISIBLE);
             binding.layoutHistory.setVisibility(View.GONE);
 
-            List<Exam> officialExams = dbHelper.getExamsForStudentByDeptAndYear(userDept, userYear, Exam.TYPE_OFFICIAL);
+            List<Exam> officialExams = dbHelper.getExamsForStudent(currentUser, Exam.TYPE_OFFICIAL);
             examAdapter.setExams(officialExams);
             binding.tvEmptyExams.setVisibility(officialExams.isEmpty() ? View.VISIBLE : View.GONE);
 

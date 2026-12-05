@@ -571,6 +571,58 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return getExamsForTeacher(temp);
     }
 
+    public List<Exam> getExamsForStudent(User student, String type) {
+        List<Exam> list = new ArrayList<>();
+        if (student == null) return list;
+
+        String dept = student.getDepartment();
+        if (dept == null || dept.trim().isEmpty()) return list;
+
+        Department studentDeptObj = getDepartmentByCodeOrName(dept);
+        String deptCode = studentDeptObj != null ? studentDeptObj.getCode().toLowerCase() : dept.toLowerCase();
+        String deptName = studentDeptObj != null ? studentDeptObj.getName().toLowerCase() : dept.toLowerCase();
+
+        // Get student's assigned courses
+        String studentCoursesStr = student.getCourse() != null ? student.getCourse().toLowerCase() : "";
+        List<String> studentAssignedCourses = new ArrayList<>();
+        if (!studentCoursesStr.isEmpty()) {
+            String[] parts = studentCoursesStr.split(",");
+            for (String p : parts) {
+                if (!p.trim().isEmpty()) {
+                    studentAssignedCourses.add(p.trim().toLowerCase());
+                }
+            }
+        }
+
+        List<Exam> allExams = getAllExams();
+        for (Exam exam : allExams) {
+            if (!exam.isPublished()) continue;
+            if (type != null && !type.equalsIgnoreCase(exam.getExamType())) continue;
+
+            String examDept = exam.getDepartment() != null ? exam.getDepartment().trim().toLowerCase() : "";
+            boolean deptMatches = examDept.isEmpty() || examDept.equals(deptCode) || examDept.equals(deptName);
+
+            String examCourse = exam.getCourse() != null ? exam.getCourse().trim().toLowerCase() : "";
+            boolean courseAssigned = false;
+
+            if (examCourse.isEmpty()) {
+                courseAssigned = true;
+            } else {
+                for (String assignedCourse : studentAssignedCourses) {
+                    if (examCourse.equals(assignedCourse) || examCourse.contains(assignedCourse) || assignedCourse.contains(examCourse)) {
+                        courseAssigned = true;
+                        break;
+                    }
+                }
+            }
+
+            if (deptMatches && courseAssigned) {
+                list.add(exam);
+            }
+        }
+        return list;
+    }
+
     public List<Exam> getExamsForStudentByDeptAndYear(String dept, int year, String type) {
         List<Exam> list = new ArrayList<>();
         if (dept == null || dept.trim().isEmpty()) return list;
