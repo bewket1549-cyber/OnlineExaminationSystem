@@ -19,7 +19,7 @@ import java.util.List;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "OnlineExamSystem.db";
-    private static final int DATABASE_VERSION = 9; // Version 9 with Course Academic Year & Strict Submission Isolation
+    private static final int DATABASE_VERSION = 10;
 
     // Users Table
     private static final String TABLE_USERS = "users";
@@ -201,6 +201,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.insert(TABLE_DEPTS, null, v) != -1;
     }
 
+    public boolean updateDepartment(Department dept) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues v = new ContentValues();
+        v.put(COLUMN_DEPT_CODE, dept.getCode().trim().toUpperCase());
+        v.put(COLUMN_DEPT_NAME, dept.getName().trim());
+        v.put(COLUMN_DEPT_YEARS, dept.getYearsDuration());
+        return db.update(TABLE_DEPTS, v, COLUMN_DEPT_ID + "=?", new String[]{String.valueOf(dept.getId())}) > 0;
+    }
+
     public List<Department> getAllDepartments() {
         List<Department> list = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
@@ -255,6 +264,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.insert(TABLE_COURSES, null, v) != -1;
     }
 
+    public boolean updateCourse(Course course) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues v = new ContentValues();
+        v.put(COLUMN_COURSE_CODE, course.getCode().trim().toUpperCase());
+        v.put(COLUMN_COURSE_TITLE, course.getTitle().trim());
+        v.put(COLUMN_COURSE_DEPT, course.getDepartmentCode().trim());
+        v.put(COLUMN_COURSE_YEAR, course.getAcademicYear());
+        return db.update(TABLE_COURSES, v, COLUMN_COURSE_ID + "=?", new String[]{String.valueOf(course.getId())}) > 0;
+    }
+
     public List<Course> getCoursesByDepartment(String deptCodeOrName) {
         List<Course> list = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
@@ -283,13 +302,20 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return list;
     }
 
-    public List<Course> getCoursesByDeptAndYear(String deptCodeOrName, int academicYear) {
+    public List<Course> getCoursesByDeptAndYear(String deptCodeOrName, int year) {
         List<Course> list = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
-        String selection = "(" + COLUMN_COURSE_DEPT + "=? OR " + COLUMN_COURSE_DEPT + " IN (SELECT " + COLUMN_DEPT_CODE + " FROM " + TABLE_DEPTS + " WHERE " + COLUMN_DEPT_NAME + "=?)) AND " + COLUMN_COURSE_YEAR + "=?";
-        String[] args = new String[]{deptCodeOrName.trim(), deptCodeOrName.trim(), String.valueOf(academicYear)};
+        String selection = COLUMN_COURSE_YEAR + "=? ";
+        List<String> argsList = new ArrayList<>();
+        argsList.add(String.valueOf(year));
 
-        Cursor cursor = db.query(TABLE_COURSES, null, selection, args, null, null, COLUMN_COURSE_TITLE + " ASC");
+        if (deptCodeOrName != null && !deptCodeOrName.trim().isEmpty() && !"All".equalsIgnoreCase(deptCodeOrName)) {
+            selection += "AND (" + COLUMN_COURSE_DEPT + "=? OR " + COLUMN_COURSE_DEPT + " IN (SELECT " + COLUMN_DEPT_CODE + " FROM " + TABLE_DEPTS + " WHERE " + COLUMN_DEPT_NAME + "=?)) ";
+            argsList.add(deptCodeOrName.trim());
+            argsList.add(deptCodeOrName.trim());
+        }
+
+        Cursor cursor = db.query(TABLE_COURSES, null, selection, argsList.toArray(new String[0]), null, null, COLUMN_COURSE_TITLE + " ASC");
         if (cursor.moveToFirst()) {
             do {
                 Course c = new Course(
@@ -304,6 +330,26 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
         cursor.close();
         return list;
+    }
+
+    public Course getCourseByTitle(String title) {
+        if (title == null || title.trim().isEmpty()) return null;
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.query(TABLE_COURSES, null, COLUMN_COURSE_TITLE + "=? OR " + COLUMN_COURSE_CODE + "=?",
+                new String[]{title.trim(), title.trim()}, null, null, null);
+        if (cursor != null && cursor.moveToFirst()) {
+            Course c = new Course(
+                    cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_COURSE_ID)),
+                    cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_COURSE_CODE)),
+                    cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_COURSE_TITLE)),
+                    cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_COURSE_DEPT)),
+                    cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_COURSE_YEAR))
+            );
+            cursor.close();
+            return c;
+        }
+        if (cursor != null) cursor.close();
+        return null;
     }
 
     public List<Course> getAllCourses() {
@@ -346,6 +392,23 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result != -1;
     }
 
+    public boolean updateUser(User user) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_USER_CODE_ID, user.getUserCodeId());
+        values.put(COLUMN_USER_NAME, user.getName());
+        values.put(COLUMN_USER_EMAIL, user.getEmail().trim().toLowerCase());
+        values.put(COLUMN_USER_ROLE, user.getRole());
+        values.put(COLUMN_USER_DEPT, user.getDepartment());
+        values.put(COLUMN_USER_COURSE, user.getCourse());
+        values.put(COLUMN_USER_PHONE, user.getPhone());
+        values.put(COLUMN_USER_GENDER, user.getGender());
+        values.put(COLUMN_USER_ACADEMIC_YEAR, user.getAcademicYear());
+
+        int rows = db.update(TABLE_USERS, values, COLUMN_USER_ID + "=?", new String[]{String.valueOf(user.getId())});
+        return rows > 0;
+    }
+
     public List<User> getUsersByRole(String role) {
         List<User> list = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
@@ -363,78 +426,33 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return list;
     }
 
-    public List<User> getStudentsForTeacherStrict(User teacher) {
+    public List<User> getStudentsForTeacherStrict(String dept, String course) {
         List<User> list = new ArrayList<>();
-        if (teacher == null) return list;
-        List<User> allStudents = getUsersByRole(User.ROLE_STUDENT);
-        List<String> teacherDepts = teacher.getDepartmentList();
-        List<String> teacherCourses = teacher.getCourseList();
+        SQLiteDatabase db = this.getReadableDatabase();
+        String selection = COLUMN_USER_ROLE + "=? ";
+        List<String> argsList = new ArrayList<>();
+        argsList.add(User.ROLE_STUDENT);
 
-        for (User student : allStudents) {
-            boolean deptMatch = false;
-            if (teacherDepts.isEmpty()) {
-                deptMatch = true;
-            } else {
-                for (String td : teacherDepts) {
-                    if (student.getDepartment() != null && student.getDepartment().toLowerCase().contains(td.toLowerCase())) {
-                        deptMatch = true;
-                        break;
-                    }
-                }
-            }
-
-            boolean courseMatch = false;
-            if (teacherCourses.isEmpty()) {
-                courseMatch = true;
-            } else {
-                for (String tc : teacherCourses) {
-                    if (student.getCourse() != null && student.getCourse().toLowerCase().contains(tc.toLowerCase())) {
-                        courseMatch = true;
-                        break;
-                    }
-                }
-            }
-
-            if (deptMatch && courseMatch) {
-                list.add(student);
-            }
+        if (dept != null && !dept.isEmpty() && !"General".equalsIgnoreCase(dept) && !"All".equalsIgnoreCase(dept)) {
+            selection += "AND (" + COLUMN_USER_DEPT + "=? OR " + COLUMN_USER_DEPT + " IN (SELECT " + COLUMN_DEPT_NAME + " FROM " + TABLE_DEPTS + " WHERE " + COLUMN_DEPT_CODE + "=?)) ";
+            argsList.add(dept);
+            argsList.add(dept);
         }
+
+        Cursor cursor = db.query(TABLE_USERS, null, selection, argsList.toArray(new String[0]), null, null, COLUMN_USER_NAME + " ASC");
+        if (cursor.moveToFirst()) {
+            do {
+                User u = extractUser(cursor);
+                list.add(u);
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
         return list;
     }
 
-    public List<User> getStudentsForTeacherStrict(String dept, String course) {
-        User tempTeacher = new User();
-        tempTeacher.setDepartment(dept);
-        tempTeacher.setCourse(course);
-        return getStudentsForTeacherStrict(tempTeacher);
-    }
-
-    public boolean hasStudentSubmittedForTeacher(int studentId, User teacher) {
-        if (teacher == null) return false;
-        List<ExamResult> results = getUserResults(studentId);
-        List<String> teacherCourses = teacher.getCourseList();
-        for (ExamResult r : results) {
-            Exam exam = getExamById(r.getExamId());
-            if (exam != null) {
-                if (exam.getCreatedBy() == teacher.getId()) return true;
-                for (String tc : teacherCourses) {
-                    if (exam.getCourse() != null && exam.getCourse().equalsIgnoreCase(tc)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    public boolean hasTeacherCreatedAnyExam(int teacherId) {
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.query(TABLE_EXAMS, new String[]{COLUMN_EXAM_ID},
-                COLUMN_EXAM_CREATED_BY + "=?", new String[]{String.valueOf(teacherId)},
-                null, null, null);
-        boolean created = (cursor != null && cursor.getCount() > 0);
-        if (cursor != null) cursor.close();
-        return created;
+    public List<User> getStudentsForTeacherStrict(User teacher) {
+        if (teacher == null) return new ArrayList<>();
+        return getStudentsForTeacherStrict(teacher.getDepartment(), teacher.getCourse());
     }
 
     public List<User> getAllUsers() {
@@ -501,7 +519,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues v = new ContentValues();
         v.put(COLUMN_USER_PASSWORD, newPassword);
-        v.put(COLUMN_USER_FIRST_LOGIN, 0); // Password updated -> no longer first login!
+        v.put(COLUMN_USER_FIRST_LOGIN, 0);
         int count = db.update(TABLE_USERS, v, COLUMN_USER_ID + "=?", new String[]{String.valueOf(userId)});
         return count > 0;
     }
@@ -542,33 +560,118 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return list;
     }
 
-    public List<Exam> getExamsForTeacher(User teacher) {
+    public List<Exam> getExamsForTeacher(int teacherId, String dept, String course) {
         List<Exam> list = new ArrayList<>();
-        if (teacher == null) return list;
-        List<Exam> allExams = getAllExams();
-        List<String> teacherCourses = teacher.getCourseList();
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT e.*, COUNT(q.id) as q_count FROM " + TABLE_EXAMS + " e " +
+                "LEFT JOIN " + TABLE_QUESTIONS + " q ON e.id = q.exam_id " +
+                "WHERE (e." + COLUMN_EXAM_CREATED_BY + " = ? ";
 
-        for (Exam exam : allExams) {
-            if (exam.getCreatedBy() == teacher.getId()) {
-                list.add(exam);
-            } else if (teacherCourses != null && !teacherCourses.isEmpty()) {
-                for (String tc : teacherCourses) {
-                    if (exam.getCourse() != null && exam.getCourse().equalsIgnoreCase(tc)) {
-                        list.add(exam);
-                        break;
-                    }
-                }
-            }
+        List<String> argsList = new ArrayList<>();
+        argsList.add(String.valueOf(teacherId));
+
+        if (course != null && !course.isEmpty() && !"All".equalsIgnoreCase(course)) {
+            query += "OR e." + COLUMN_EXAM_COURSE + " LIKE ? OR e." + COLUMN_EXAM_SUBJECT + " LIKE ? ";
+            argsList.add("%" + course.trim() + "%");
+            argsList.add("%" + course.trim() + "%");
         }
+        query += ") GROUP BY e.id ORDER BY e.id DESC";
+
+        Cursor cursor = db.rawQuery(query, argsList.toArray(new String[0]));
+        if (cursor.moveToFirst()) {
+            do {
+                Exam exam = extractExam(cursor);
+                list.add(exam);
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
         return list;
     }
 
-    public List<Exam> getExamsForTeacher(int teacherId, String dept, String course) {
-        User temp = new User();
-        temp.setId(teacherId);
-        temp.setDepartment(dept);
-        temp.setCourse(course);
-        return getExamsForTeacher(temp);
+    public List<Exam> getExamsForTeacher(User teacher) {
+        if (teacher == null) return new ArrayList<>();
+        return getExamsForTeacher(teacher.getId(), teacher.getDepartment(), teacher.getCourse());
+    }
+
+    public boolean hasTeacherCreatedAnyExam(int teacherId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.query(TABLE_EXAMS, new String[]{COLUMN_EXAM_ID},
+                COLUMN_EXAM_CREATED_BY + "=?", new String[]{String.valueOf(teacherId)},
+                null, null, null);
+        boolean hasExams = (cursor != null && cursor.getCount() > 0);
+        if (cursor != null) cursor.close();
+        return hasExams;
+    }
+
+    public List<Exam> getExamsForStudentStrict(User student, String examType) {
+        List<Exam> list = new ArrayList<>();
+        if (student == null) return list;
+
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT e.*, COUNT(q.id) as q_count FROM " + TABLE_EXAMS + " e " +
+                "LEFT JOIN " + TABLE_QUESTIONS + " q ON e.id = q.exam_id " +
+                "WHERE e." + COLUMN_EXAM_PUBLISHED + " = 1 ";
+
+        List<String> argsList = new ArrayList<>();
+        if (examType != null && !examType.isEmpty()) {
+            query += "AND e." + COLUMN_EXAM_TYPE + " = ? ";
+            argsList.add(examType);
+        }
+        query += "GROUP BY e.id ORDER BY e.id DESC";
+
+        Cursor cursor = db.rawQuery(query, argsList.toArray(new String[0]));
+        if (cursor.moveToFirst()) {
+            do {
+                Exam exam = extractExam(cursor);
+
+                // 1. Department Match
+                String studentDept = student.getDepartment() != null ? student.getDepartment().trim() : "";
+                String examDept = exam.getDepartment() != null ? exam.getDepartment().trim() : "";
+
+                boolean deptMatches = false;
+                if (examDept.isEmpty() || "General".equalsIgnoreCase(examDept) || "All".equalsIgnoreCase(examDept)) {
+                    deptMatches = true;
+                } else if (!studentDept.isEmpty()) {
+                    Department sDeptObj = getDepartmentByCodeOrName(studentDept);
+                    Department eDeptObj = getDepartmentByCodeOrName(examDept);
+
+                    if (sDeptObj != null && eDeptObj != null) {
+                        deptMatches = sDeptObj.getCode().equalsIgnoreCase(eDeptObj.getCode());
+                    } else {
+                        deptMatches = studentDept.equalsIgnoreCase(examDept) ||
+                                studentDept.contains(examDept) || examDept.contains(studentDept);
+                    }
+                }
+
+                // 2. Course Match
+                String studentCourses = student.getCourse() != null ? student.getCourse().trim() : "";
+                String examCourse = exam.getCourse() != null ? exam.getCourse().trim() : "";
+
+                boolean courseMatches = false;
+                if (examCourse.isEmpty() || "All".equalsIgnoreCase(examCourse) || "General".equalsIgnoreCase(examCourse)) {
+                    courseMatches = true;
+                } else if (!studentCourses.isEmpty()) {
+                    String[] sCourseArray = studentCourses.split(",");
+                    for (String sc : sCourseArray) {
+                        if (sc.trim().equalsIgnoreCase(examCourse) ||
+                                sc.trim().toLowerCase().contains(examCourse.toLowerCase()) ||
+                                examCourse.toLowerCase().contains(sc.trim().toLowerCase())) {
+                            courseMatches = true;
+                            break;
+                        }
+                    }
+                } else {
+                    courseMatches = true;
+                }
+
+                if (deptMatches && courseMatches) {
+                    list.add(exam);
+                }
+
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+        return list;
     }
 
     public List<Exam> getExamsForStudent(User student, String type) {
@@ -625,44 +728,32 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public List<Exam> getExamsForStudentByDeptAndYear(String dept, int year, String type) {
         List<Exam> list = new ArrayList<>();
-        if (dept == null || dept.trim().isEmpty()) return list;
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT e.*, COUNT(q.id) as q_count FROM " + TABLE_EXAMS + " e " +
+                "LEFT JOIN " + TABLE_QUESTIONS + " q ON e.id = q.exam_id " +
+                "WHERE e." + COLUMN_EXAM_PUBLISHED + " = 1 ";
 
-        List<Course> coursesForDeptYear = getCoursesByDeptAndYear(dept, year);
-        if (coursesForDeptYear.isEmpty()) {
-            return list;
+        List<String> argsList = new ArrayList<>();
+        if (type != null && !type.isEmpty()) {
+            query += "AND e." + COLUMN_EXAM_TYPE + " = ? ";
+            argsList.add(type);
         }
+        query += "GROUP BY e.id ORDER BY e.id DESC";
 
-        List<String> validCourseTitlesAndCodes = new ArrayList<>();
-        for (Course c : coursesForDeptYear) {
-            if (c.getTitle() != null) validCourseTitlesAndCodes.add(c.getTitle().trim().toLowerCase());
-            if (c.getCode() != null) validCourseTitlesAndCodes.add(c.getCode().trim().toLowerCase());
-        }
+        Cursor cursor = db.rawQuery(query, argsList.toArray(new String[0]));
+        if (cursor.moveToFirst()) {
+            do {
+                Exam exam = extractExam(cursor);
+                boolean deptMatch = (dept == null || dept.isEmpty() || "General".equalsIgnoreCase(dept) || "All".equalsIgnoreCase(dept) ||
+                        exam.getDepartment() == null || exam.getDepartment().isEmpty() || "General".equalsIgnoreCase(exam.getDepartment()) ||
+                        exam.getDepartment().equalsIgnoreCase(dept) || exam.getDepartment().contains(dept) || dept.contains(exam.getDepartment()));
 
-        Department studentDeptObj = getDepartmentByCodeOrName(dept);
-        String deptCode = studentDeptObj != null ? studentDeptObj.getCode().toLowerCase() : dept.toLowerCase();
-        String deptName = studentDeptObj != null ? studentDeptObj.getName().toLowerCase() : dept.toLowerCase();
-
-        List<Exam> allExams = getAllExams();
-        for (Exam exam : allExams) {
-            if (!exam.isPublished()) continue;
-            if (type != null && !type.equalsIgnoreCase(exam.getExamType())) continue;
-
-            String examDept = exam.getDepartment() != null ? exam.getDepartment().trim().toLowerCase() : "";
-            boolean deptMatches = examDept.isEmpty() || examDept.equals(deptCode) || examDept.equals(deptName);
-
-            String examCourse = exam.getCourse() != null ? exam.getCourse().trim().toLowerCase() : "";
-            boolean courseMatches = false;
-            for (String validC : validCourseTitlesAndCodes) {
-                if (examCourse.equals(validC) || examCourse.contains(validC) || validC.contains(examCourse)) {
-                    courseMatches = true;
-                    break;
+                if (deptMatch) {
+                    list.add(exam);
                 }
-            }
-
-            if (deptMatches && courseMatches) {
-                list.add(exam);
-            }
+            } while (cursor.moveToNext());
         }
+        cursor.close();
         return list;
     }
 
@@ -688,6 +779,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         boolean hasTaken = (cursor != null && cursor.getCount() > 0);
         if (cursor != null) cursor.close();
         return hasTaken;
+    }
+
+    public boolean hasStudentSubmittedForTeacher(int studentId, User teacher) {
+        if (teacher == null) return false;
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT r.id FROM " + TABLE_RESULTS + " r " +
+                "JOIN " + TABLE_EXAMS + " e ON r.exam_id = e.id " +
+                "WHERE r.user_id=? AND (e.created_by=? OR e.course LIKE ?)";
+        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(studentId), String.valueOf(teacher.getId()), "%" + (teacher.getCourse() != null ? teacher.getCourse() : "") + "%"});
+        boolean hasSubmitted = (cursor != null && cursor.getCount() > 0);
+        if (cursor != null) cursor.close();
+        return hasSubmitted;
     }
 
     public long addExam(Exam exam) {
@@ -885,35 +988,35 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return list;
     }
 
-    public List<ExamResult> getResultsForTeacherStrict(User teacher) {
+    public List<ExamResult> getResultsForTeacherStrict(String dept, String course) {
         List<ExamResult> list = new ArrayList<>();
-        if (teacher == null) return list;
-        List<ExamResult> allResults = getAllResults();
-        List<String> teacherCourses = teacher.getCourseList();
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT r.*, e.title as exam_title, u.name as user_name FROM " + TABLE_RESULTS + " r " +
+                "JOIN " + TABLE_EXAMS + " e ON r.exam_id = e.id " +
+                "JOIN " + TABLE_USERS + " u ON r.user_id = u.id ";
 
-        for (ExamResult res : allResults) {
-            Exam exam = getExamById(res.getExamId());
-            if (exam != null) {
-                if (exam.getCreatedBy() == teacher.getId()) {
-                    list.add(res);
-                } else if (teacherCourses != null && !teacherCourses.isEmpty()) {
-                    for (String tc : teacherCourses) {
-                        if (exam.getCourse() != null && exam.getCourse().equalsIgnoreCase(tc)) {
-                            list.add(res);
-                            break;
-                        }
-                    }
-                }
-            }
+        List<String> argsList = new ArrayList<>();
+        if (course != null && !course.isEmpty() && !"All".equalsIgnoreCase(course)) {
+            query += "WHERE (e." + COLUMN_EXAM_COURSE + " LIKE ? OR e." + COLUMN_EXAM_SUBJECT + " LIKE ?) ";
+            argsList.add("%" + course.trim() + "%");
+            argsList.add("%" + course.trim() + "%");
         }
+        query += "ORDER BY r.id DESC";
+
+        Cursor cursor = db.rawQuery(query, argsList.toArray(new String[0]));
+        if (cursor.moveToFirst()) {
+            do {
+                ExamResult r = extractExamResult(cursor);
+                list.add(r);
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
         return list;
     }
 
-    public List<ExamResult> getResultsForTeacherStrict(String dept, String course) {
-        User temp = new User();
-        temp.setDepartment(dept);
-        temp.setCourse(course);
-        return getResultsForTeacherStrict(temp);
+    public List<ExamResult> getResultsForTeacherStrict(User teacher) {
+        if (teacher == null) return new ArrayList<>();
+        return getResultsForTeacherStrict(teacher.getDepartment(), teacher.getCourse());
     }
 
     public List<ExamResult> getAllResults() {

@@ -9,6 +9,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -357,25 +358,99 @@ public class AdminDashboardActivity extends AppCompatActivity {
         }
     }
 
+    // --- DEPARTMENT MANAGEMENT (List, Edit, Delete, Add) ---
     private void showManageDeptsDialog() {
-        DialogManageDeptsBinding deptBinding = DialogManageDeptsBinding.inflate(LayoutInflater.from(this));
-
         List<Department> currentDepts = dbHelper.getAllDepartments();
-        StringBuilder listBuilder = new StringBuilder();
+
+        ScrollView scrollView = new ScrollView(this);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(32, 24, 32, 24);
+        scrollView.addView(container);
+
+        Button btnAddNew = new Button(this);
+        btnAddNew.setText("➕ Add New Department");
+        btnAddNew.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.primary));
+        btnAddNew.setTextColor(ContextCompat.getColor(this, R.color.white));
+        container.addView(btnAddNew);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText("Existing Departments:");
+        tvTitle.setTextSize(16);
+        tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        tvTitle.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        tvTitle.setPadding(0, 16, 0, 8);
+        container.addView(tvTitle);
+
         if (currentDepts.isEmpty()) {
-            listBuilder.append("No departments registered yet.");
+            TextView tvEmpty = new TextView(this);
+            tvEmpty.setText("No departments registered yet.");
+            tvEmpty.setPadding(0, 8, 0, 8);
+            tvEmpty.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            container.addView(tvEmpty);
         } else {
             for (Department d : currentDepts) {
-                listBuilder.append("• ").append(d.getName()).append(" (").append(d.getCode()).append(") - ").append(d.getYearsDuration()).append(" Years\n");
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.VERTICAL);
+                row.setPadding(16, 16, 16, 16);
+                row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_option_default));
+
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.setMargins(0, 8, 0, 8);
+                row.setLayoutParams(lp);
+
+                TextView tvDeptInfo = new TextView(this);
+                tvDeptInfo.setText("🏢 " + d.getName() + " (" + d.getCode() + ") - " + d.getYearsDuration() + " Yrs");
+                tvDeptInfo.setTextSize(15);
+                tvDeptInfo.setTypeface(null, android.graphics.Typeface.BOLD);
+                tvDeptInfo.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+
+                LinearLayout actionsRow = new LinearLayout(this);
+                actionsRow.setOrientation(LinearLayout.HORIZONTAL);
+                actionsRow.setPadding(0, 8, 0, 0);
+
+                Button btnEdit = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                btnEdit.setText("✏️ Edit");
+                btnEdit.setTextColor(ContextCompat.getColor(this, R.color.primary));
+                btnEdit.setOnClickListener(v -> showEditDeptDialog(d));
+
+                Button btnDelete = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                btnDelete.setText("🗑️ Delete");
+                btnDelete.setTextColor(ContextCompat.getColor(this, R.color.fail_red));
+                btnDelete.setOnClickListener(v -> confirmDeleteDept(d));
+
+                actionsRow.addView(btnEdit);
+                actionsRow.addView(btnDelete);
+
+                row.addView(tvDeptInfo);
+                row.addView(actionsRow);
+                container.addView(row);
             }
         }
 
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Manage Departments")
-                .setMessage("Existing Departments:\n" + listBuilder.toString())
+                .setView(scrollView)
+                .setNegativeButton("Close", null)
+                .create();
+
+        btnAddNew.setOnClickListener(v -> {
+            dialog.dismiss();
+            showAddDeptDialog();
+        });
+
+        dialog.show();
+    }
+
+    private void showAddDeptDialog() {
+        DialogManageDeptsBinding deptBinding = DialogManageDeptsBinding.inflate(LayoutInflater.from(this));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Add New Department")
                 .setView(deptBinding.getRoot())
                 .setPositiveButton("Add Department", null)
-                .setNegativeButton("Close", null)
+                .setNegativeButton("Cancel", null)
                 .create();
 
         dialog.show();
@@ -402,6 +477,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 if (success) {
                     Toast.makeText(AdminDashboardActivity.this, "Department added!", Toast.LENGTH_SHORT).show();
                     dialog.dismiss();
+                    showManageDeptsDialog();
                 } else {
                     Toast.makeText(AdminDashboardActivity.this, "Department code already exists.", Toast.LENGTH_SHORT).show();
                 }
@@ -409,7 +485,161 @@ public class AdminDashboardActivity extends AppCompatActivity {
         }
     }
 
+    private void showEditDeptDialog(Department dept) {
+        DialogManageDeptsBinding deptBinding = DialogManageDeptsBinding.inflate(LayoutInflater.from(this));
+        deptBinding.etDeptCode.setText(dept.getCode());
+        deptBinding.etDeptName.setText(dept.getName());
+
+        if (dept.getYearsDuration() == 5) deptBinding.rbYears5.setChecked(true);
+        else if (dept.getYearsDuration() == 6) deptBinding.rbYears6.setChecked(true);
+        else if (dept.getYearsDuration() == 7) deptBinding.rbYears7.setChecked(true);
+        else deptBinding.rbYears4.setChecked(true);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Edit Department")
+                .setView(deptBinding.getRoot())
+                .setPositiveButton("Update", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        dialog.show();
+
+        Button updateBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (updateBtn != null) {
+            updateBtn.setOnClickListener(v -> {
+                String code = deptBinding.etDeptCode.getText() != null ? deptBinding.etDeptCode.getText().toString().trim() : "";
+                String name = deptBinding.etDeptName.getText() != null ? deptBinding.etDeptName.getText().toString().trim() : "";
+
+                int yearsDuration = 4;
+                int checkedRbId = deptBinding.rgDeptYears.getCheckedRadioButtonId();
+                if (checkedRbId == R.id.rbYears5) yearsDuration = 5;
+                else if (checkedRbId == R.id.rbYears6) yearsDuration = 6;
+                else if (checkedRbId == R.id.rbYears7) yearsDuration = 7;
+
+                if (TextUtils.isEmpty(code) || TextUtils.isEmpty(name)) {
+                    Toast.makeText(AdminDashboardActivity.this, "Code and Name are required.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                dept.setCode(code);
+                dept.setName(name);
+                dept.setYearsDuration(yearsDuration);
+
+                boolean success = dbHelper.updateDepartment(dept);
+                if (success) {
+                    Toast.makeText(AdminDashboardActivity.this, "Department updated!", Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
+                    showManageDeptsDialog();
+                } else {
+                    Toast.makeText(AdminDashboardActivity.this, "Failed to update department.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+    }
+
+    private void confirmDeleteDept(Department dept) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete Department")
+                .setMessage("Are you sure you want to delete department '" + dept.getName() + "'?")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    boolean success = dbHelper.deleteDepartment(dept.getId());
+                    if (success) {
+                        Toast.makeText(AdminDashboardActivity.this, "Department deleted!", Toast.LENGTH_SHORT).show();
+                        showManageDeptsDialog();
+                    } else {
+                        Toast.makeText(AdminDashboardActivity.this, "Failed to delete department.", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    // --- COURSE MANAGEMENT (List, Edit, Delete, Add) ---
     private void showManageCoursesDialog() {
+        List<Course> currentCourses = dbHelper.getAllCourses();
+
+        ScrollView scrollView = new ScrollView(this);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(32, 24, 32, 24);
+        scrollView.addView(container);
+
+        Button btnAddNew = new Button(this);
+        btnAddNew.setText("➕ Add New Course");
+        btnAddNew.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.primary));
+        btnAddNew.setTextColor(ContextCompat.getColor(this, R.color.white));
+        container.addView(btnAddNew);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText("Existing Courses:");
+        tvTitle.setTextSize(16);
+        tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        tvTitle.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        tvTitle.setPadding(0, 16, 0, 8);
+        container.addView(tvTitle);
+
+        if (currentCourses.isEmpty()) {
+            TextView tvEmpty = new TextView(this);
+            tvEmpty.setText("No courses registered yet.");
+            tvEmpty.setPadding(0, 8, 0, 8);
+            tvEmpty.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            container.addView(tvEmpty);
+        } else {
+            for (Course c : currentCourses) {
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.VERTICAL);
+                row.setPadding(16, 16, 16, 16);
+                row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_option_default));
+
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.setMargins(0, 8, 0, 8);
+                row.setLayoutParams(lp);
+
+                TextView tvCourseInfo = new TextView(this);
+                tvCourseInfo.setText("📚 " + c.getTitle() + " (" + c.getCode() + ")\nDept: " + c.getDepartmentCode() + " | Year " + c.getAcademicYear());
+                tvCourseInfo.setTextSize(15);
+                tvCourseInfo.setTypeface(null, android.graphics.Typeface.BOLD);
+                tvCourseInfo.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+
+                LinearLayout actionsRow = new LinearLayout(this);
+                actionsRow.setOrientation(LinearLayout.HORIZONTAL);
+                actionsRow.setPadding(0, 8, 0, 0);
+
+                Button btnEdit = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                btnEdit.setText("✏️ Edit");
+                btnEdit.setTextColor(ContextCompat.getColor(this, R.color.primary));
+                btnEdit.setOnClickListener(v -> showEditCourseDialog(c));
+
+                Button btnDelete = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                btnDelete.setText("🗑️ Delete");
+                btnDelete.setTextColor(ContextCompat.getColor(this, R.color.fail_red));
+                btnDelete.setOnClickListener(v -> confirmDeleteCourse(c));
+
+                actionsRow.addView(btnEdit);
+                actionsRow.addView(btnDelete);
+
+                row.addView(tvCourseInfo);
+                row.addView(actionsRow);
+                container.addView(row);
+            }
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Manage Courses")
+                .setView(scrollView)
+                .setNegativeButton("Close", null)
+                .create();
+
+        btnAddNew.setOnClickListener(v -> {
+            dialog.dismiss();
+            showAddCourseDialog();
+        });
+
+        dialog.show();
+    }
+
+    private void showAddCourseDialog() {
         List<Department> depts = dbHelper.getAllDepartments();
         if (depts.isEmpty()) {
             Toast.makeText(this, "Please add at least one Department before creating Courses.", Toast.LENGTH_LONG).show();
@@ -444,7 +674,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         });
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Add Course")
+                .setTitle("Add New Course")
                 .setView(courseBinding.getRoot())
                 .setPositiveButton("Add Course", null)
                 .setNegativeButton("Cancel", null)
@@ -470,6 +700,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 if (success) {
                     Toast.makeText(AdminDashboardActivity.this, "Course added!", Toast.LENGTH_SHORT).show();
                     dialog.dismiss();
+                    showManageCoursesDialog();
                 } else {
                     Toast.makeText(AdminDashboardActivity.this, "Course code already exists.", Toast.LENGTH_SHORT).show();
                 }
@@ -477,18 +708,123 @@ public class AdminDashboardActivity extends AppCompatActivity {
         }
     }
 
-    // Teacher Management & Status Tracker Dialog (Requirement 2, 3, 10)
+    private void showEditCourseDialog(Course course) {
+        List<Department> depts = dbHelper.getAllDepartments();
+        DialogManageCoursesBinding courseBinding = DialogManageCoursesBinding.inflate(LayoutInflater.from(this));
+        courseBinding.etCourseCode.setText(course.getCode());
+        courseBinding.etCourseTitle.setText(course.getTitle());
+
+        ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, depts);
+        deptAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        courseBinding.spinnerCourseDept.setAdapter(deptAdapter);
+
+        for (int i = 0; i < depts.size(); i++) {
+            if (depts.get(i).getCode().equalsIgnoreCase(course.getDepartmentCode())) {
+                courseBinding.spinnerCourseDept.setSelection(i);
+                break;
+            }
+        }
+
+        courseBinding.spinnerCourseDept.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                Department selectedDept = (Department) parent.getItemAtPosition(position);
+                if (selectedDept != null) {
+                    List<String> yearsList = new ArrayList<>();
+                    int duration = selectedDept.getYearsDuration() > 0 ? selectedDept.getYearsDuration() : 4;
+                    for (int k = 1; k <= duration; k++) {
+                        yearsList.add("Year " + k);
+                    }
+                    ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(AdminDashboardActivity.this, android.R.layout.simple_spinner_item, yearsList);
+                    yearAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                    courseBinding.spinnerCourseYear.setAdapter(yearAdapter);
+                    if (course.getAcademicYear() <= duration) {
+                        courseBinding.spinnerCourseYear.setSelection(course.getAcademicYear() - 1);
+                    }
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Edit Course")
+                .setView(courseBinding.getRoot())
+                .setPositiveButton("Update", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        dialog.show();
+
+        Button updateBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (updateBtn != null) {
+            updateBtn.setOnClickListener(v -> {
+                String code = courseBinding.etCourseCode.getText() != null ? courseBinding.etCourseCode.getText().toString().trim() : "";
+                String title = courseBinding.etCourseTitle.getText() != null ? courseBinding.etCourseTitle.getText().toString().trim() : "";
+                Department selectedDept = (Department) courseBinding.spinnerCourseDept.getSelectedItem();
+                int selectedYear = courseBinding.spinnerCourseYear.getSelectedItemPosition() + 1;
+
+                if (TextUtils.isEmpty(code) || TextUtils.isEmpty(title) || selectedDept == null) {
+                    Toast.makeText(AdminDashboardActivity.this, "Please fill in all course fields.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                course.setCode(code);
+                course.setTitle(title);
+                course.setDepartmentCode(selectedDept.getCode());
+                course.setAcademicYear(selectedYear);
+
+                boolean success = dbHelper.updateCourse(course);
+                if (success) {
+                    Toast.makeText(AdminDashboardActivity.this, "Course updated!", Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
+                    showManageCoursesDialog();
+                } else {
+                    Toast.makeText(AdminDashboardActivity.this, "Failed to update course.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+    }
+
+    private void confirmDeleteCourse(Course course) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete Course")
+                .setMessage("Are you sure you want to delete course '" + course.getTitle() + "'?")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    boolean success = dbHelper.deleteCourse(course.getId());
+                    if (success) {
+                        Toast.makeText(AdminDashboardActivity.this, "Course deleted!", Toast.LENGTH_SHORT).show();
+                        showManageCoursesDialog();
+                    } else {
+                        Toast.makeText(AdminDashboardActivity.this, "Failed to delete course.", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    // Teacher Management & Status Tracker Dialog (Requirement 2, 3, 10 + EDIT/DELETE)
     private void showTeachersManagementDialog() {
         List<User> teachers = dbHelper.getUsersByRole(User.ROLE_TEACHER);
 
+        ScrollView scrollView = new ScrollView(this);
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(32, 24, 32, 24);
+        scrollView.addView(layout);
+
+        Button btnAddNew = new Button(this);
+        btnAddNew.setText("➕ Register Teacher");
+        btnAddNew.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.primary));
+        btnAddNew.setTextColor(ContextCompat.getColor(this, R.color.white));
+        layout.addView(btnAddNew);
 
         if (teachers.isEmpty()) {
             TextView tvEmpty = new TextView(this);
             tvEmpty.setText("No teachers registered yet.");
             tvEmpty.setPadding(0, 16, 0, 16);
+            tvEmpty.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
             layout.addView(tvEmpty);
         } else {
             for (User t : teachers) {
@@ -509,7 +845,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 tvName.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
 
                 TextView tvDetails = new TextView(this);
-                tvDetails.setText("Dept(s): " + t.getDepartment() + "\nCourse(s): " + t.getCourse());
+                tvDetails.setText("Email: " + t.getEmail() + "\nDept(s): " + t.getDepartment() + "\nCourse(s): " + t.getCourse());
                 tvDetails.setTextSize(13);
                 tvDetails.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
 
@@ -525,33 +861,66 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 }
                 tvStatus.setTextSize(12);
 
+                LinearLayout actionsRow = new LinearLayout(this);
+                actionsRow.setOrientation(LinearLayout.HORIZONTAL);
+                actionsRow.setPadding(0, 8, 0, 0);
+
+                Button btnEdit = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                btnEdit.setText("✏️ Edit Teacher");
+                btnEdit.setTextColor(ContextCompat.getColor(this, R.color.primary));
+                btnEdit.setOnClickListener(v -> showEditUserDialog(t));
+
+                Button btnDelete = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                btnDelete.setText("🗑️ Delete");
+                btnDelete.setTextColor(ContextCompat.getColor(this, R.color.fail_red));
+                btnDelete.setOnClickListener(v -> confirmDeleteUser(t));
+
+                actionsRow.addView(btnEdit);
+                actionsRow.addView(btnDelete);
+
                 row.addView(tvName);
                 row.addView(tvDetails);
                 row.addView(tvStatus);
+                row.addView(actionsRow);
                 layout.addView(row);
             }
         }
 
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Teacher Tracker & Management")
-                .setView(layout)
-                .setPositiveButton("➕ Register Teacher", (dialog, which) -> showRegisterUserDialog())
+                .setView(scrollView)
                 .setNegativeButton("Close", null)
-                .show();
+                .create();
+
+        btnAddNew.setOnClickListener(v -> {
+            dialog.dismiss();
+            showRegisterUserDialog();
+        });
+
+        dialog.show();
     }
 
-    // Student Management & Status Tracker Dialog (Requirement 2, 10)
+    // Student Management & Status Tracker Dialog (Requirement 2, 10 + EDIT/DELETE)
     private void showStudentsManagementDialog() {
         List<User> students = dbHelper.getUsersByRole(User.ROLE_STUDENT);
 
+        ScrollView scrollView = new ScrollView(this);
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(32, 24, 32, 24);
+        scrollView.addView(layout);
+
+        Button btnAddNew = new Button(this);
+        btnAddNew.setText("➕ Register Student");
+        btnAddNew.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.primary));
+        btnAddNew.setTextColor(ContextCompat.getColor(this, R.color.white));
+        layout.addView(btnAddNew);
 
         if (students.isEmpty()) {
             TextView tvEmpty = new TextView(this);
             tvEmpty.setText("No students registered yet.");
             tvEmpty.setPadding(0, 16, 0, 16);
+            tvEmpty.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
             layout.addView(tvEmpty);
         } else {
             for (User s : students) {
@@ -572,7 +941,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 tvName.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
 
                 TextView tvDetails = new TextView(this);
-                tvDetails.setText("Dept: " + s.getDepartment() + " | Year " + s.getAcademicYear() +
+                tvDetails.setText("Email: " + s.getEmail() + " | Dept: " + s.getDepartment() + " | Year " + s.getAcademicYear() +
                         "\nAuto-Assigned Courses: " + (s.getCourse() != null && !s.getCourse().isEmpty() ? s.getCourse() : "None"));
                 tvDetails.setTextSize(13);
                 tvDetails.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
@@ -589,18 +958,137 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 }
                 tvStatus.setTextSize(12);
 
+                LinearLayout actionsRow = new LinearLayout(this);
+                actionsRow.setOrientation(LinearLayout.HORIZONTAL);
+                actionsRow.setPadding(0, 8, 0, 0);
+
+                Button btnEdit = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                btnEdit.setText("✏️ Edit Student");
+                btnEdit.setTextColor(ContextCompat.getColor(this, R.color.primary));
+                btnEdit.setOnClickListener(v -> showEditUserDialog(s));
+
+                Button btnDelete = new Button(this, null, android.R.attr.borderlessButtonStyle);
+                btnDelete.setText("🗑️ Delete");
+                btnDelete.setTextColor(ContextCompat.getColor(this, R.color.fail_red));
+                btnDelete.setOnClickListener(v -> confirmDeleteUser(s));
+
+                actionsRow.addView(btnEdit);
+                actionsRow.addView(btnDelete);
+
                 row.addView(tvName);
                 row.addView(tvDetails);
                 row.addView(tvStatus);
+                row.addView(actionsRow);
                 layout.addView(row);
             }
         }
 
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Student Tracker & Management")
-                .setView(layout)
-                .setPositiveButton("➕ Register Student", (dialog, which) -> showRegisterUserDialog())
+                .setView(scrollView)
                 .setNegativeButton("Close", null)
+                .create();
+
+        btnAddNew.setOnClickListener(v -> {
+            dialog.dismiss();
+            showRegisterUserDialog();
+        });
+
+        dialog.show();
+    }
+
+    private void showEditUserDialog(User user) {
+        DialogRegisterUserBinding dialogBinding = DialogRegisterUserBinding.inflate(LayoutInflater.from(this));
+        dialogBinding.etAdminRegCode.setText(user.getUserCodeId());
+        dialogBinding.etAdminRegName.setText(user.getName());
+        dialogBinding.etAdminRegEmail.setText(user.getEmail());
+
+        List<Department> depts = dbHelper.getAllDepartments();
+        List<Course> allCourses = dbHelper.getAllCourses();
+
+        ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, depts);
+        deptAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        dialogBinding.spinnerRegDept.setAdapter(deptAdapter);
+
+        if (user.isTeacher()) {
+            dialogBinding.rbAdminRegTeacher.setChecked(true);
+            dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
+            dialogBinding.layoutTeacherRegFields.setVisibility(View.VISIBLE);
+        } else {
+            dialogBinding.rbAdminRegStudent.setChecked(true);
+            dialogBinding.layoutStudentRegFields.setVisibility(View.VISIBLE);
+            dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Edit User Info (" + user.getRole() + ")")
+                .setView(dialogBinding.getRoot())
+                .setPositiveButton("Update", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        dialog.show();
+
+        Button updateBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (updateBtn != null) {
+            updateBtn.setOnClickListener(v -> {
+                String userCode = dialogBinding.etAdminRegCode.getText() != null ? dialogBinding.etAdminRegCode.getText().toString().trim() : "";
+                String name = dialogBinding.etAdminRegName.getText() != null ? dialogBinding.etAdminRegName.getText().toString().trim() : "";
+                String email = dialogBinding.etAdminRegEmail.getText() != null ? dialogBinding.etAdminRegEmail.getText().toString().trim() : "";
+
+                if (TextUtils.isEmpty(userCode) || TextUtils.isEmpty(name) || TextUtils.isEmpty(email)) {
+                    Toast.makeText(AdminDashboardActivity.this, "User ID, Name, and Email are required.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                user.setUserCodeId(userCode);
+                user.setName(name);
+                user.setEmail(email);
+
+                if (user.isStudent()) {
+                    Department selectedDept = (Department) dialogBinding.spinnerRegDept.getSelectedItem();
+                    if (selectedDept != null) {
+                        user.setDepartment(selectedDept.getCode());
+                        int selectedYear = dialogBinding.spinnerRegYear.getSelectedItemPosition() + 1;
+                        user.setAcademicYear(selectedYear);
+
+                        List<Course> autoCourses = dbHelper.getCoursesByDeptAndYear(selectedDept.getCode(), selectedYear);
+                        List<String> courseNames = new ArrayList<>();
+                        for (Course c : autoCourses) {
+                            courseNames.add(c.getTitle());
+                        }
+                        user.setCourse(TextUtils.join(", ", courseNames));
+                    }
+                }
+
+                boolean success = dbHelper.updateUser(user);
+                if (success) {
+                    Toast.makeText(AdminDashboardActivity.this, "User details updated successfully!", Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
+                    if (user.isTeacher()) showTeachersManagementDialog();
+                    else showStudentsManagementDialog();
+                } else {
+                    Toast.makeText(AdminDashboardActivity.this, "Failed to update user.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+    }
+
+    private void confirmDeleteUser(User user) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete User")
+                .setMessage("Are you sure you want to delete user '" + user.getName() + "'?")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    boolean success = dbHelper.deleteUser(user.getId());
+                    if (success) {
+                        Toast.makeText(AdminDashboardActivity.this, "User deleted!", Toast.LENGTH_SHORT).show();
+                        if (user.isTeacher()) showTeachersManagementDialog();
+                        else showStudentsManagementDialog();
+                    } else {
+                        Toast.makeText(AdminDashboardActivity.this, "Failed to delete user.", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
