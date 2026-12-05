@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">የመስመር ላይ ፈተና ስርዓት</string>
+    <string name="login_title">እንኳን ደህና መጡ</string>
+    <string name="login_subtitle">ወደ መስመር ላይ ፈተና ስርዓት ለመግባት ይግቡ</string>
+    <string name="email">የኢሜል አድራሻ</string>
+    <string name="password">የይለፍ ቃል</string>
+    <string name="login">ግባ</string>
+    <string name="register">መዝገብ / አካውንት ፍጠር</string>
+    <string name="dont_have_account">አካውንት የለዎትም? ይመዝገቡ</string>
+    <string name="already_have_account">አካውንት አለዎት? ይግቡ</string>
+    <string name="full_name">ሙሉ ስም</string>
+    <string name="select_role">ሚና ይምረጡ</string>
+    <string name="role_student">ተማሪ</string>
+    <string name="role_teacher">አስተማሪ / አስተዳዳሪ</string>
+</resources>

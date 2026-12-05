@@ -133,23 +133,31 @@ public class StudentDashboardActivity extends AppCompatActivity {
     }
 
     private void loadDataForTab() {
+        if (currentUser == null) return;
+
         if (currentTabPosition == 0) {
             // Practice Tests (Strictly filtered by Student's Department and Courses)
             binding.layoutAvailableExams.setVisibility(View.VISIBLE);
             binding.layoutHistory.setVisibility(View.GONE);
 
-            List<Exam> practiceExams = dbHelper.getExamsForStudentStrict(currentUser, Exam.TYPE_PRACTICE);
+            List<Exam> practiceExams = dbHelper.getExamsForStudentStrict(
+                    currentUser, Exam.TYPE_PRACTICE);
+
             examAdapter.setExams(practiceExams);
-            binding.tvEmptyExams.setVisibility(practiceExams.isEmpty() ? View.VISIBLE : View.GONE);
+            binding.tvEmptyExams.setVisibility(
+                    practiceExams.isEmpty() ? View.VISIBLE : View.GONE);
 
         } else if (currentTabPosition == 1) {
             // Official Exams (Strictly filtered by Student's Department and Courses)
             binding.layoutAvailableExams.setVisibility(View.VISIBLE);
             binding.layoutHistory.setVisibility(View.GONE);
 
-            List<Exam> officialExams = dbHelper.getExamsForStudentStrict(currentUser, Exam.TYPE_OFFICIAL);
+            List<Exam> officialExams = dbHelper.getExamsForStudentStrict(
+                    currentUser, Exam.TYPE_OFFICIAL);
+
             examAdapter.setExams(officialExams);
-            binding.tvEmptyExams.setVisibility(officialExams.isEmpty() ? View.VISIBLE : View.GONE);
+            binding.tvEmptyExams.setVisibility(
+                    officialExams.isEmpty() ? View.VISIBLE : View.GONE);
 
         } else {
             // History
@@ -158,43 +166,7 @@ public class StudentDashboardActivity extends AppCompatActivity {
 
             List<ExamResult> results = dbHelper.getUserResults(currentUser.getId());
             historyAdapter.setResults(results);
-            binding.tvEmptyHistory.setVisibility(results.isEmpty() ? View.VISIBLE : View.GONE);
+            binding.tvEmptyHistory.setVisibility(
+                    results.isEmpty() ? View.VISIBLE : View.GONE);
         }
-    }
-
-    private void openQuestionReview(ExamResult result) {
-        List<Question> questions = dbHelper.getQuestionsForExam(result.getExamId());
-        if (questions.isEmpty()) {
-            Toast.makeText(this, "Questions for this test no longer exist.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        // Parse user saved answers if present
-        if (result.getUserAnswers() != null && !result.getUserAnswers().isEmpty()) {
-            String[] answers = result.getUserAnswers().split(",");
-            for (int i = 0; i < questions.size() && i < answers.length; i++) {
-                try {
-                    questions.get(i).setSelectedOption(Integer.parseInt(answers[i].trim()));
-                } catch (Exception ignored) {}
-            }
-        }
-
-        ExamDataHolder.getInstance().setCurrentResult(result);
-        ExamDataHolder.getInstance().setQuestions(questions);
-
-        startActivity(new Intent(this, QuestionReviewActivity.class));
-    }
-
-    private void confirmLogout() {
-        new AlertDialog.Builder(this)
-                .setTitle("Logout")
-                .setMessage("Are you sure you want to log out?")
-                .setPositiveButton("Logout", (dialog, which) -> {
-                    sessionManager.logoutUser();
-                    startActivity(new Intent(StudentDashboardActivity.this, LoginActivity.class));
-                    finish();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-}
+    }}

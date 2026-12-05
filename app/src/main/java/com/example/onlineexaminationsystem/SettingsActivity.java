@@ -43,6 +43,16 @@ public class SettingsActivity extends AppCompatActivity {
 
         binding.btnChangePassword.setOnClickListener(v -> showChangePasswordDialog());
         binding.btnClearHistory.setOnClickListener(v -> confirmClearHistory());
+
+        binding.btnLangAmharic.setOnClickListener(v -> {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("am"));
+            Toast.makeText(this, "ቋንቋ ወደ አማርኛ ተቀይሯል", Toast.LENGTH_SHORT).show();
+        });
+
+        binding.btnLangEnglish.setOnClickListener(v -> {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("en"));
+            Toast.makeText(this, "Language switched to English", Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void displayProfileInfo() {
