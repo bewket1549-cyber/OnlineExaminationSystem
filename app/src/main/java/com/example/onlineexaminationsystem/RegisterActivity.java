@@ -3,6 +3,7 @@ package com.example.onlineexaminationsystem;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Patterns;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -108,6 +109,11 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         } else {
             binding.tilRegEmail.setError(null);
+        }
+
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            binding.tilRegEmail.setError("Enter a valid email address (example: name@example.com)");
+            return;
         }
 
         if (TextUtils.isEmpty(password)) {

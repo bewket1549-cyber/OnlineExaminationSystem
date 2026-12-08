@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.onlineexaminationsystem.R;
 import com.example.onlineexaminationsystem.model.ExamResult;
+import com.example.onlineexaminationsystem.utils.MatchingQuestionUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -94,8 +95,10 @@ public class ExamResultAdapter extends RecyclerView.Adapter<ExamResultAdapter.Re
         int secs = res.getTimeTakenSeconds() % 60;
         String durationStr = String.format(Locale.getDefault(), "%dm %ds", mins, secs);
 
-        holder.tvDetails.setText(String.format(Locale.getDefault(), "Correct: %d/%d | Duration: %s",
-                res.getCorrectCount(), res.getTotalQuestions(), durationStr));
+        holder.tvDetails.setText(String.format(Locale.getDefault(), "Correct marks: %s/%s | Duration: %s",
+                MatchingQuestionUtils.formatPoints(res.getCorrectCount()),
+                MatchingQuestionUtils.formatPoints(res.getCorrectCount() + res.getWrongCount()),
+                durationStr));
 
         holder.tvDate.setText("Submitted at: " + (res.getTimestamp() != null ? res.getTimestamp() : "N/A"));
         holder.tvScore.setText(String.format(Locale.getDefault(), "%.0f%%", res.getScore()));

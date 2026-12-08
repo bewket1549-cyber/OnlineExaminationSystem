@@ -43,7 +43,25 @@ public class StudentResultsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        User refreshedUser = sessionManager == null ? null : sessionManager.getUserDetails(dbHelper);
+        if (refreshedUser == null) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
+        if (refreshedUser.isStudent()) {
+            startActivity(new Intent(this, StudentDashboardActivity.class));
+            finish();
+            return;
+        }
+        currentUser = refreshedUser;
         if (resultAdapter != null && trackerAdapter != null && binding != null) {
+            trackerAdapter.setCurrentUser(currentUser);
+            if (currentUser.isAdmin()) {
+                trackerAdapter.setOnStudentClickListener(this::showStudentExamDetails);
+            } else {
+                trackerAdapter.setOnStudentClickListener(null);
+            }
             if (binding.tabResults.getSelectedTabPosition() == 0) loadResults();
             else loadTracker();
         }

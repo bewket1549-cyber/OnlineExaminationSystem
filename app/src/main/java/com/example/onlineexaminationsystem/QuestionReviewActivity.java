@@ -16,6 +16,9 @@ import com.example.onlineexaminationsystem.utils.ExamDataHolder;
 import com.example.onlineexaminationsystem.utils.SessionManager;
 import com.example.onlineexaminationsystem.utils.MatchingQuestionUtils;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+
 import java.util.List;
 
 public class QuestionReviewActivity extends AppCompatActivity {
@@ -47,6 +50,8 @@ public class QuestionReviewActivity extends AppCompatActivity {
         adapter.setGradingEnabled(gradingEnabled);
         if (questionList != null) {
             initializeEarnedMarks(questionList);
+            refreshResultGrade(questionList);
+            initializeTeacherComments(questionList);
             adapter.setQuestions(questionList);
         }
         binding.btnSaveMarks.setVisibility(gradingEnabled && result != null ? android.view.View.VISIBLE : android.view.View.GONE);
@@ -58,6 +63,13 @@ public class QuestionReviewActivity extends AppCompatActivity {
                 ? result.getEarnedMarks().split(";", -1) : new String[0];
         for (int i = 0; i < questions.size(); i++) {
             Question question = questions.get(i);
+            if (question.isMatching()) {
+                List<String> choices = MatchingQuestionUtils.parseItems(question.getOptionB());
+                int correct = MatchingQuestionUtils.getCorrectPairCount(
+                        question.getUserTextAnswer(), question.getCorrectTextAnswer(), choices);
+                question.setEarnedPoints(question.getPoints() * correct);
+                continue;
+            }
             if (i < stored.length) {
                 try {
                     question.setEarnedPoints(Double.parseDouble(stored[i]));
@@ -69,13 +81,6 @@ public class QuestionReviewActivity extends AppCompatActivity {
             if (question.isMCQ() || question.isTrueFalse()) {
                 question.setEarnedPoints(question.getSelectedOption() == question.getCorrectOption()
                         ? question.getPoints() : 0);
-            } else if (question.isMatching()) {
-                List<String> choices = MatchingQuestionUtils.parseItems(question.getOptionB());
-                int pairCount = MatchingQuestionUtils.parseItems(question.getOptionA()).size();
-                int correct = MatchingQuestionUtils.getCorrectPairCount(
-                        question.getUserTextAnswer(), question.getCorrectTextAnswer(), choices);
-                question.setEarnedPoints(pairCount == 0 ? 0
-                        : question.getPoints() * ((double) correct / pairCount));
             } else {
                 String answer = question.getUserTextAnswer() == null ? "" : question.getUserTextAnswer().trim();
                 String model = question.getCorrectTextAnswer() == null ? "" : question.getCorrectTextAnswer().trim();
@@ -85,31 +90,84 @@ public class QuestionReviewActivity extends AppCompatActivity {
         }
     }
 
-    private void saveMarks(List<Question> questions) {
-        if (questions == null || result == null) return;
+    private void refreshResultGrade(List<Question> questions) {
+        if (result == null || questions.isEmpty()) return;
+
         double awarded = 0;
-        int possible = 0;
-        int correct = 0;
+        double possible = 0;
         StringBuilder marks = new StringBuilder();
         for (int i = 0; i < questions.size(); i++) {
             Question question = questions.get(i);
+            double earned = question.getEarnedPoints();
+            double questionTotal = MatchingQuestionUtils.getTotalPoints(question);
+            if (earned < 0 || earned > questionTotal) return;
+            awarded += earned;
+            possible += questionTotal;
+            if (i > 0) marks.append(';');
+            marks.append(earned);
+        }
+        if (possible <= 0) return;
+
+        double score = awarded * 100.0 / possible;
+        boolean passed = result.getPassMarkPercent() > 0 && score >= result.getPassMarkPercent();
+        String earnedMarks = marks.toString();
+        boolean changed = Math.abs(result.getScore() - score) > 0.0001
+                || Math.abs(result.getCorrectCount() - awarded) > 0.0001
+                || Math.abs(result.getWrongCount() - (possible - awarded)) > 0.0001
+                || !earnedMarks.equals(result.getEarnedMarks())
+                || result.isPassed() != passed;
+        if (!changed) return;
+
+        result.setScore(score);
+        result.setCorrectCount(awarded);
+        result.setWrongCount(Math.max(0, possible - awarded));
+        result.setPassed(passed);
+        result.setEarnedMarks(earnedMarks);
+        if (result.getId() > 0 && !dbHelper.updateExamResultGrade(result)) {
+            Toast.makeText(this, "Corrected marks could not be saved.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void initializeTeacherComments(List<Question> questions) {
+        if (result == null || result.getTeacherComments() == null ||
+                result.getTeacherComments().trim().isEmpty()) return;
+        try {
+            JSONArray comments = new JSONArray(result.getTeacherComments());
+            for (int i = 0; i < questions.size() && i < comments.length(); i++) {
+                questions.get(i).setTeacherComment(comments.optString(i, ""));
+            }
+        } catch (JSONException e) {
+            Toast.makeText(this, "Saved teacher comments could not be loaded.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void saveMarks(List<Question> questions) {
+        if (questions == null || result == null) return;
+        double awarded = 0;
+        double possible = 0;
+        StringBuilder marks = new StringBuilder();
+        JSONArray comments = new JSONArray();
+        for (int i = 0; i < questions.size(); i++) {
+            Question question = questions.get(i);
             double points = question.getEarnedPoints();
-            if (points < 0 || points > question.getPoints()) {
+            double questionTotal = MatchingQuestionUtils.getTotalPoints(question);
+            if (points < 0 || points > questionTotal) {
                 Toast.makeText(this, "Enter valid marks for every written response.", Toast.LENGTH_SHORT).show();
                 return;
             }
             awarded += points;
-            possible += question.getPoints();
-            if (points >= question.getPoints()) correct++;
+            possible += questionTotal;
             if (i > 0) marks.append(';');
             marks.append(points);
+            comments.put(question.getTeacherComment() == null ? "" : question.getTeacherComment());
         }
         double score = possible == 0 ? 0 : awarded * 100.0 / possible;
         result.setScore(score);
-        result.setCorrectCount(correct);
-        result.setWrongCount(questions.size() - correct);
+        result.setCorrectCount(awarded);
+        result.setWrongCount(Math.max(0, possible - awarded));
         result.setPassed(result.getPassMarkPercent() > 0 && score >= result.getPassMarkPercent());
         result.setEarnedMarks(marks.toString());
+        result.setTeacherComments(comments.toString());
         if (dbHelper.updateExamResultGrade(result)) {
             adapter.notifyDataSetChanged();
             Toast.makeText(this, "Marks saved and score updated.", Toast.LENGTH_SHORT).show();

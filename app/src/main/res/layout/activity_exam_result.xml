@@ -38,6 +38,16 @@
             </FrameLayout>
 
             <TextView
+                android:id="@+id/tvResMarks"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Marks: 0 / 0"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:id="@+id/tvResultStatusTag"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -101,7 +111,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Correct Answers"
+                            android:text="Correct Marks"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 
@@ -129,7 +139,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Wrong Answers"
+                            android:text="Marks Lost"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 

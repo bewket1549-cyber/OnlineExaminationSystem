@@ -36,7 +36,21 @@ public class TeacherStudentTrackerActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (resultAdapter != null && trackerAdapter != null && currentTeacher != null) {
+        User refreshedTeacher = sessionManager == null ? null : sessionManager.getUserDetails(dbHelper);
+        if (refreshedTeacher == null) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
+        if (!refreshedTeacher.isTeacher()) {
+            startActivity(new Intent(this, refreshedTeacher.isStudent()
+                    ? StudentDashboardActivity.class : AdminDashboardActivity.class));
+            finish();
+            return;
+        }
+        currentTeacher = refreshedTeacher;
+        if (trackerAdapter != null) trackerAdapter.setCurrentUser(currentTeacher);
+        if (resultAdapter != null && trackerAdapter != null) {
             if (binding.tabTeacherTracker.getSelectedTabPosition() == 0) loadSubmissions();
             else loadEnrolledStudents();
         }

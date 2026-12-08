@@ -184,7 +184,10 @@ public class TakeExamActivity extends AppCompatActivity {
         binding.progressIndicator.setProgress(progressPercent);
 
         binding.tvQuestionTypeTag.setText(q.getTypeDisplayName());
-        binding.tvQuestionPointsTag.setText(q.getPoints() + " Mark" + (q.getPoints() > 1 ? "s" : ""));
+        binding.tvQuestionPointsTag.setText(q.isMatching()
+                ? MatchingQuestionUtils.formatPoints(q.getPoints()) + " each | " +
+                MatchingQuestionUtils.formatPoints(MatchingQuestionUtils.getTotalPoints(q)) + " Marks"
+                : MatchingQuestionUtils.formatPoints(q.getPoints()) + " Mark" + (q.getPoints() > 1 ? "s" : ""));
         binding.tvTakeQuestionText.setText(q.getQuestionText());
 
         binding.tvQuestionInstruction.setText(q.getInstructionText());
@@ -335,23 +338,19 @@ public class TakeExamActivity extends AppCompatActivity {
             countDownTimer.cancel();
         }
 
-        int correctCount = 0;
-        int wrongCount = 0;
         double totalEarnedPoints = 0;
-        int maxPossiblePoints = 0;
+        double maxPossiblePoints = 0;
 
         StringBuilder answersBuilder = new StringBuilder();
         StringBuilder earnedMarksBuilder = new StringBuilder();
 
         for (int i = 0; i < questionList.size(); i++) {
             Question q = questionList.get(i);
-            maxPossiblePoints += q.getPoints();
+            maxPossiblePoints += MatchingQuestionUtils.getTotalPoints(q);
 
-            boolean isCorrect = false;
             double questionEarnedPoints = 0;
             if (q.isMCQ() || q.isTrueFalse()) {
                 if (q.getSelectedOption() == q.getCorrectOption()) {
-                    isCorrect = true;
                     questionEarnedPoints = q.getPoints();
                 }
                 answersBuilder.append(q.getSelectedOption());
@@ -360,8 +359,7 @@ public class TakeExamActivity extends AppCompatActivity {
                 int pairCount = MatchingQuestionUtils.parseItems(q.getOptionA()).size();
                 int correctPairs = MatchingQuestionUtils.getCorrectPairCount(
                         q.getUserTextAnswer(), q.getCorrectTextAnswer(), rightItems);
-                isCorrect = pairCount > 0 && correctPairs == pairCount;
-                if (pairCount > 0) questionEarnedPoints = q.getPoints() * ((double) correctPairs / pairCount);
+                if (pairCount > 0) questionEarnedPoints = q.getPoints() * correctPairs;
                 answersBuilder.append(q.getUserTextAnswer() != null
                         ? q.getUserTextAnswer().replace(",", ";")
                         : "");
@@ -370,18 +368,11 @@ public class TakeExamActivity extends AppCompatActivity {
                 String targetAns = q.getCorrectTextAnswer() != null ? q.getCorrectTextAnswer().trim() : "";
 
                 if (!userAns.isEmpty() && targetAns.equalsIgnoreCase(userAns)) {
-                    isCorrect = true;
                     questionEarnedPoints = q.getPoints();
                 }
                 answersBuilder.append(userAns.replace(",", ";"));
             }
 
-            if (isCorrect) {
-                correctCount++;
-            } else {
-                wrongCount++;
-            }
-            if (!q.isMatching() && isCorrect) questionEarnedPoints = q.getPoints();
             q.setEarnedPoints(questionEarnedPoints);
             totalEarnedPoints += questionEarnedPoints;
             if (i > 0) earnedMarksBuilder.append(';');
@@ -393,6 +384,7 @@ public class TakeExamActivity extends AppCompatActivity {
         }
 
         int totalQuestions = questionList.size();
+        double wrongPoints = Math.max(0, maxPossiblePoints - totalEarnedPoints);
         double scorePercent = maxPossiblePoints > 0 ? ((double) totalEarnedPoints / maxPossiblePoints) * 100.0 : 0.0;
         boolean isPassed = exam.getPassMarkPercent() > 0 &&
                 scorePercent >= exam.getPassMarkPercent();
@@ -406,8 +398,8 @@ public class TakeExamActivity extends AppCompatActivity {
                 exam.getId(),
                 scorePercent,
                 totalQuestions,
-                correctCount,
-                wrongCount,
+                totalEarnedPoints,
+                wrongPoints,
                 timeTakenSeconds,
                 timeStamp,
                 isPassed,

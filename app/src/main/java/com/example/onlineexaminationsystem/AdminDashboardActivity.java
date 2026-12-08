@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Patterns;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.AdapterView;
@@ -43,6 +44,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
     private SessionManager sessionManager;
     private User currentUser;
     private ExamAdapter examAdapter;
+    private boolean adminDashboard;
 
     private final List<String> selectedTeacherDeptList = new ArrayList<>();
     private final List<String> selectedTeacherCourseList = new ArrayList<>();
@@ -62,6 +64,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
             finish();
             return;
         }
+        adminDashboard = currentUser.isAdmin();
 
         binding.tvAdminWelcome.setText(getString(R.string.welcome_user, currentUser.getName()));
         if (currentUser.isAdmin()) {
@@ -138,6 +141,18 @@ public class AdminDashboardActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        User refreshedUser = sessionManager.getUserDetails(dbHelper);
+        if (refreshedUser == null || refreshedUser.isStudent()) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
+        if (refreshedUser.isAdmin() != adminDashboard) {
+            recreate();
+            return;
+        }
+        currentUser = refreshedUser;
+        binding.tvAdminWelcome.setText(getString(R.string.welcome_user, currentUser.getName()));
         loadExams();
     }
 
@@ -212,8 +227,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         }
         for (String assignedCourse : assignedCourses) {
             Course course = dbHelper.getCourseByTitle(assignedCourse);
-            if (course != null && !TextUtils.isEmpty(course.getDepartmentCode()) &&
-                    dbHelper.checkDepartmentMatch(course.getDepartmentCode(), currentUser.getDepartment()) &&
+            if (course != null && dbHelper.isCourseAssignedToTeacher(currentUser, course) &&
                     (examToEdit == null || matchesCourse(course, examCourses))) {
                 boolean alreadyAdded = false;
                 for (Course existing : courses) {
@@ -449,6 +463,12 @@ public class AdminDashboardActivity extends AppCompatActivity {
                     Toast.makeText(AdminDashboardActivity.this, "User ID, Name, and Email are required.", Toast.LENGTH_SHORT).show();
                     return;
                 }
+
+                if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                    dialogBinding.etAdminRegEmail.setError("Enter a valid email address (example: name@example.com)");
+                    return;
+                }
+                dialogBinding.etAdminRegEmail.setError(null);
 
                 if (dbHelper.checkUserExists(email)) {
                     Toast.makeText(AdminDashboardActivity.this, "Email already exists in system.", Toast.LENGTH_LONG).show();
@@ -1339,6 +1359,16 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
                 if (TextUtils.isEmpty(userCode) || TextUtils.isEmpty(name) || TextUtils.isEmpty(email)) {
                     Toast.makeText(AdminDashboardActivity.this, "User ID, Name, and Email are required.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                    dialogBinding.etAdminRegEmail.setError("Enter a valid email address (example: name@example.com)");
+                    return;
+                }
+                dialogBinding.etAdminRegEmail.setError(null);
+                if (dbHelper.checkUserExists(email, user.getId())) {
+                    dialogBinding.etAdminRegEmail.setError("An account with this email already exists");
                     return;
                 }
 

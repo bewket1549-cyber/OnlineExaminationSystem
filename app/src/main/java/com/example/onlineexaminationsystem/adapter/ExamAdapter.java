@@ -15,6 +15,7 @@ import com.example.onlineexaminationsystem.database.DatabaseHelper;
 import com.example.onlineexaminationsystem.model.Exam;
 import com.example.onlineexaminationsystem.model.Course;
 import com.example.onlineexaminationsystem.model.User;
+import com.example.onlineexaminationsystem.utils.MatchingQuestionUtils;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
@@ -86,7 +87,7 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
         holder.tvTitle.setText(exam.getTitle());
         holder.tvSubject.setText(exam.getSubject());
         if (isAdminOrTeacher) bindExamMetadata(holder, exam);
-        else holder.tvMetadata.setVisibility(View.GONE);
+        else bindStudentExamMetadata(holder, exam);
         holder.tvDuration.setText(exam.getFormattedDuration());
         holder.tvQuestions.setText(exam.getQuestionCount() + " Questions");
         holder.tvPassMark.setText(exam.getPassMarkPercent() > 0
@@ -250,6 +251,7 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
 
         StringBuilder metadata = new StringBuilder("Created by: ")
                 .append(creator == null || creator.getName() == null ? "Unknown" : creator.getName());
+        metadata.append(" | Total marks: ").append(formatExamTotalMarks(exam));
         if (exam.getCreatedAt() != null && exam.getCreatedAt().length() >= 10) {
             metadata.append(" | Created: ").append(exam.getCreatedAt(), 0, 10);
         } else {
@@ -259,5 +261,44 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
         if (!years.isEmpty()) metadata.append(" | Year: ").append(android.text.TextUtils.join(", ", years));
         holder.tvMetadata.setText(metadata);
         holder.tvMetadata.setVisibility(View.VISIBLE);
+    }
+
+    private void bindStudentExamMetadata(ExamViewHolder holder, Exam exam) {
+        StringBuilder courseNames = new StringBuilder();
+        if (exam.getCourse() != null) {
+            for (String courseName : exam.getCourse().split(",")) {
+                String trimmedName = courseName.trim();
+                if (trimmedName.isEmpty()) continue;
+                Course course = dbHelper == null ? null : dbHelper.getCourseByTitle(trimmedName);
+                if (courseNames.length() > 0) courseNames.append(", ");
+                courseNames.append(course != null ? course.getTitle() : trimmedName);
+            }
+        }
+        if (courseNames.length() == 0 && exam.getSubject() != null) {
+            courseNames.append(exam.getSubject());
+        }
+
+        User teacher = dbHelper == null ? null : dbHelper.getUserById(exam.getCreatedBy());
+        String teacherName = teacher == null || teacher.getName() == null || teacher.getName().trim().isEmpty()
+                ? holder.itemView.getContext().getString(R.string.unknown_teacher)
+                : teacher.getName();
+        holder.tvMetadata.setText(holder.itemView.getContext().getString(
+                R.string.student_exam_course_teacher,
+                courseNames.length() == 0
+                        ? holder.itemView.getContext().getString(R.string.not_available)
+                        : courseNames.toString(),
+                teacherName) + " | " + holder.itemView.getContext().getString(
+                R.string.exam_total_marks, formatExamTotalMarks(exam)));
+        holder.tvMetadata.setVisibility(View.VISIBLE);
+    }
+
+    private String formatExamTotalMarks(Exam exam) {
+        if (dbHelper == null) return MatchingQuestionUtils.formatPoints(0);
+        double total = 0;
+        for (com.example.onlineexaminationsystem.model.Question question :
+                dbHelper.getQuestionsForExam(exam.getId())) {
+            total += MatchingQuestionUtils.getTotalPoints(question);
+        }
+        return MatchingQuestionUtils.formatPoints(total);
     }
 }

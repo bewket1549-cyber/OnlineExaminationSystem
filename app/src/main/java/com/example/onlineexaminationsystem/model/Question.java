@@ -18,8 +18,9 @@ public class Question {
     private String optionE; // Optional 5th choice for MCQ
     private int correctOption; // 0=A, 1=B, 2=C, 3=D, 4=E (or 0=True, 1=False)
     private String correctTextAnswer; // For Blank, Matching, Workout model answer
-    private int points = 2; // Default 2 marks
+    private double points = 2; // Default 2 marks
     private String explanation;
+    private String teacherComment;
 
     // Runtime state when taking or reviewing exam
     private int selectedOption = -1;
@@ -32,7 +33,7 @@ public class Question {
 
     public Question(int id, int examId, String questionType, String questionText, String optionA,
                     String optionB, String optionC, String optionD, String optionE, int correctOption,
-                    String correctTextAnswer, int points, String explanation) {
+                    String correctTextAnswer, double points, String explanation) {
         this.id = id;
         this.examId = examId;
         this.questionType = questionType != null ? questionType : TYPE_MCQ;
@@ -50,7 +51,7 @@ public class Question {
 
     public Question(int examId, String questionType, String questionText, String optionA,
                     String optionB, String optionC, String optionD, String optionE, int correctOption,
-                    String correctTextAnswer, int points, String explanation) {
+                    String correctTextAnswer, double points, String explanation) {
         this.examId = examId;
         this.questionType = questionType != null ? questionType : TYPE_MCQ;
         this.questionText = questionText;
@@ -157,12 +158,20 @@ public class Question {
         this.correctTextAnswer = correctTextAnswer;
     }
 
-    public int getPoints() {
+    public double getPoints() {
         return points;
     }
 
-    public void setPoints(int points) {
+    public void setPoints(double points) {
         this.points = points;
+    }
+
+    public String getTeacherComment() {
+        return teacherComment;
+    }
+
+    public void setTeacherComment(String teacherComment) {
+        this.teacherComment = teacherComment;
     }
 
     public String getExplanation() {

@@ -95,4 +95,7 @@
     <string name="student_results_title">የተማሪ ውጤቶች እና ክትትል</string>
     <string name="no_exams_available">ምንም ፈተና የለም።</string>
     <string name="no_exams_search_match">ከፍለጋዎ ጋር የሚዛመድ ፈተና የለም።</string>
+    <string name="student_exam_course_teacher">ኮርስ፦ %1$s | መምህር፦ %2$s</string>
+    <string name="unknown_teacher">ያልታወቀ</string>
+    <string name="exam_total_marks">ጠቅላላ ነጥብ፦ %1$s</string>
 </resources>

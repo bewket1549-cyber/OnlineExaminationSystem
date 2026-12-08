@@ -10,9 +10,12 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.onlineexaminationsystem.R;
+import com.example.onlineexaminationsystem.model.Course;
 import com.example.onlineexaminationsystem.model.User;
 
 import java.util.ArrayList;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.List;
 
 public class UserManagementAdapter extends RecyclerView.Adapter<UserManagementAdapter.UserViewHolder> {
@@ -26,6 +29,7 @@ public class UserManagementAdapter extends RecyclerView.Adapter<UserManagementAd
 
     private List<User> userList = new ArrayList<>();
     private List<User> allUsers = new ArrayList<>();
+    private List<Course> courses = new ArrayList<>();
     private final OnUserClickListener listener;
 
     public UserManagementAdapter(OnUserClickListener listener) {
@@ -35,6 +39,11 @@ public class UserManagementAdapter extends RecyclerView.Adapter<UserManagementAd
     public void setUsers(List<User> users) {
         this.allUsers = new ArrayList<>(users);
         this.userList = new ArrayList<>(users);
+        notifyDataSetChanged();
+    }
+
+    public void setCourses(List<Course> courses) {
+        this.courses = courses == null ? new ArrayList<>() : new ArrayList<>(courses);
         notifyDataSetChanged();
     }
 
@@ -83,8 +92,10 @@ public class UserManagementAdapter extends RecyclerView.Adapter<UserManagementAd
                     (u.isBlocked() ? "\nAccount blocked" : ""));
         } else {
             holder.tvDeptCourse.setVisibility(View.VISIBLE);
+            String yearInfo = u.isTeacher() ? getAssignedCourseYears(u) : "";
             holder.tvDeptCourse.setText("Department: " + valueOr(u.getDepartment(), "Not assigned") +
                     "\nCourses: " + valueOr(u.getCourse(), "Not assigned") +
+                    (yearInfo.isEmpty() ? "" : "\n" + yearInfo) +
                     (u.isStudent() ? "\nYear " + u.getAcademicYear() : "") +
                     "\nPhone: " + valueOr(u.getPhone(), "Not provided") +
                     "  |  Gender: " + valueOr(u.getGender(), "Not provided") +
@@ -108,6 +119,31 @@ public class UserManagementAdapter extends RecyclerView.Adapter<UserManagementAd
         holder.btnBlock.setOnClickListener(v -> {
             if (listener != null) listener.onToggleBlock(u);
         });
+    }
+
+    private String getAssignedCourseYears(User teacher) {
+        Set<Integer> years = new TreeSet<>();
+        List<String> assignedCourses = teacher.getCourseList();
+        boolean allCoursesAssigned = assignedCourses.size() == 1
+                && "All".equalsIgnoreCase(assignedCourses.get(0));
+        for (Course course : courses) {
+            if (allCoursesAssigned || containsIgnoreCase(assignedCourses, course.getTitle())) {
+                if (course.getAcademicYear() > 0) years.add(course.getAcademicYear());
+            }
+        }
+        if (years.isEmpty()) return "";
+
+        List<String> labels = new ArrayList<>();
+        for (Integer year : years) labels.add("Year " + year);
+        return "Course years: " + android.text.TextUtils.join(", ", labels);
+    }
+
+    private boolean containsIgnoreCase(List<String> values, String expected) {
+        if (expected == null) return false;
+        for (String value : values) {
+            if (expected.equalsIgnoreCase(value)) return true;
+        }
+        return false;
     }
 
     private String valueOr(String value, String fallback) {

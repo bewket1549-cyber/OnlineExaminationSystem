@@ -265,17 +265,6 @@ public class CreateExamActivity extends AppCompatActivity {
     private Course getAssignedTeacherCourse(String courseName) {
         if (currentUser == null || !currentUser.isTeacher() || TextUtils.isEmpty(courseName)) return null;
         Course selectedCourse = dbHelper.getCourseByTitle(courseName.trim());
-        if (selectedCourse == null || TextUtils.isEmpty(selectedCourse.getDepartmentCode()) ||
-                !dbHelper.checkDepartmentMatch(selectedCourse.getDepartmentCode(), currentUser.getDepartment())) {
-            return null;
-        }
-
-        for (String assignedCourseName : currentUser.getCourseList()) {
-            Course assignedCourse = dbHelper.getCourseByTitle(assignedCourseName);
-            if (assignedCourse != null && assignedCourse.getId() == selectedCourse.getId()) {
-                return selectedCourse;
-            }
-        }
-        return null;
+        return dbHelper.isCourseAssignedToTeacher(currentUser, selectedCourse) ? selectedCourse : null;
     }
 }

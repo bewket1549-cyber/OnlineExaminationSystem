@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.text.DecimalFormat;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
@@ -57,7 +58,8 @@ public final class MatchingQuestionUtils {
     public static boolean isAnswerCorrect(String userAnswer, String correctAnswer, List<String> rightItems) {
         Map<Integer, List<Integer>> userPairs = parsePairs(userAnswer, rightItems);
         Map<Integer, List<Integer>> correctPairs = parsePairs(correctAnswer, rightItems);
-        return !correctPairs.isEmpty() && userPairs.equals(correctPairs);
+        return !correctPairs.isEmpty() && userPairs.size() == correctPairs.size()
+                && userPairs.equals(correctPairs);
     }
 
     public static int getCorrectPairCount(String userAnswer, String correctAnswer, List<String> rightItems) {
@@ -68,6 +70,17 @@ public final class MatchingQuestionUtils {
             if (pair.getValue().equals(userPairs.get(pair.getKey()))) correctCount++;
         }
         return correctCount;
+    }
+
+    public static double getTotalPoints(Question question) {
+        if (question == null) return 0;
+        if (!question.isMatching()) return question.getPoints();
+        int itemCount = parseItems(question.getOptionA()).size();
+        return question.getPoints() * itemCount;
+    }
+
+    public static String formatPoints(double points) {
+        return new DecimalFormat("0.##").format(points);
     }
 
     public static List<Integer> getSelectedChoiceIndices(String value, List<String> rightItems, int itemCount) {
@@ -112,7 +125,7 @@ public final class MatchingQuestionUtils {
 
         String[] entries = value.split(";|\\n|,(?=\\s*\\d+\\s*[-=:>])");
         for (String entry : entries) {
-            Matcher matcher = Pattern.compile("^\\s*(\\d+)\\s*[-=:>]\\s*(.+?)\\s*$").matcher(entry);
+            Matcher matcher = Pattern.compile("^\\s*(\\d+)\\s*[-=:>.]\\s*(.+?)\\s*$").matcher(entry);
             if (!matcher.matches()) continue;
             try {
                 int left = Integer.parseInt(matcher.group(1));
@@ -127,19 +140,22 @@ public final class MatchingQuestionUtils {
     }
 
     private static int parseRightIndex(String value, List<String> rightItems) {
+        String normalized = value.trim().replaceAll("^[\\[({]+|[\\])},.]+$", "");
+        if (normalized.isEmpty()) return 0;
+
         try {
-            int numeric = Integer.parseInt(value);
+            int numeric = Integer.parseInt(normalized);
             if (numeric > 0 && numeric <= rightItems.size()) return numeric;
         } catch (NumberFormatException ignored) {
             // Legacy keys may identify choices by their letter label.
         }
 
         for (int i = 0; i < rightItems.size(); i++) {
-            if (rightItems.get(i).equalsIgnoreCase(value)) return i + 1;
             String letter = String.format(Locale.ROOT, "%c", 'A' + i);
-            if (value.regionMatches(true, 0, letter + ".", 0, 2) ||
-                    value.regionMatches(true, 0, letter + ")", 0, 2)) return i + 1;
-            if (letter.equalsIgnoreCase(value)) return i + 1;
+            if (letter.equalsIgnoreCase(normalized)) return i + 1;
+        }
+        for (int i = 0; i < rightItems.size(); i++) {
+            if (rightItems.get(i).equalsIgnoreCase(normalized)) return i + 1;
         }
         return 0;
     }

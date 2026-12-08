@@ -95,4 +95,7 @@
     <string name="student_results_title">Student Results and Tracking</string>
     <string name="no_exams_available">No exams available.</string>
     <string name="no_exams_search_match">No exams match your search.</string>
+    <string name="student_exam_course_teacher">Course: %1$s | Teacher: %2$s</string>
+    <string name="unknown_teacher">Unknown</string>
+    <string name="exam_total_marks">Total marks: %1$s</string>
 </resources>

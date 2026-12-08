@@ -6,8 +6,8 @@ public class ExamResult {
     private int examId;
     private double score;
     private int totalQuestions;
-    private int correctCount;
-    private int wrongCount;
+    private double correctCount;
+    private double wrongCount;
     private int timeTakenSeconds;
     private String timestamp;
     private boolean isPassed;
@@ -15,6 +15,7 @@ public class ExamResult {
     private String userAnswers; // Comma separated selected options e.g. "0,2,1,-1,3"
     private int cheatingWarnings = 0; // SafeExam browser warning count
     private String earnedMarks;
+    private String teacherComments;
     private String startedAt;
 
     // Joined fields for display
@@ -26,7 +27,7 @@ public class ExamResult {
     public ExamResult() {}
 
     public ExamResult(int id, int userId, int examId, double score, int totalQuestions,
-                      int correctCount, int wrongCount, int timeTakenSeconds, String timestamp,
+                      double correctCount, double wrongCount, int timeTakenSeconds, String timestamp,
                       boolean isPassed, String userAnswers, int cheatingWarnings) {
         this.id = id;
         this.userId = userId;
@@ -82,19 +83,19 @@ public class ExamResult {
         this.totalQuestions = totalQuestions;
     }
 
-    public int getCorrectCount() {
+    public double getCorrectCount() {
         return correctCount;
     }
 
-    public void setCorrectCount(int correctCount) {
+    public void setCorrectCount(double correctCount) {
         this.correctCount = correctCount;
     }
 
-    public int getWrongCount() {
+    public double getWrongCount() {
         return wrongCount;
     }
 
-    public void setWrongCount(int wrongCount) {
+    public void setWrongCount(double wrongCount) {
         this.wrongCount = wrongCount;
     }
 
@@ -152,6 +153,14 @@ public class ExamResult {
 
     public void setEarnedMarks(String earnedMarks) {
         this.earnedMarks = earnedMarks;
+    }
+
+    public String getTeacherComments() {
+        return teacherComments;
+    }
+
+    public void setTeacherComments(String teacherComments) {
+        this.teacherComments = teacherComments;
     }
 
     public String getStartedAt() {

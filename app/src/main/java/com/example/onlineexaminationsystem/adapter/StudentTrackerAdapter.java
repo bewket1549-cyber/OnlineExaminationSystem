@@ -27,7 +27,7 @@ public class StudentTrackerAdapter extends RecyclerView.Adapter<StudentTrackerAd
     private List<User> studentList = new ArrayList<>();
     private List<User> allStudents = new ArrayList<>();
     private final DatabaseHelper dbHelper;
-    private final User currentUser;
+    private User currentUser;
     private List<ExamResult> studentResults = new ArrayList<>();
     private OnStudentClickListener studentClickListener;
 
@@ -38,6 +38,10 @@ public class StudentTrackerAdapter extends RecyclerView.Adapter<StudentTrackerAd
 
     public void setOnStudentClickListener(OnStudentClickListener listener) {
         studentClickListener = listener;
+    }
+
+    public void setCurrentUser(User currentUser) {
+        this.currentUser = currentUser;
     }
 
     public void setStudents(List<User> students) {

@@ -64,6 +64,19 @@ public class StudentDashboardActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        User refreshedUser = sessionManager.getUserDetails(dbHelper);
+        if (refreshedUser == null) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
+        if (!refreshedUser.isStudent()) {
+            startActivity(new Intent(this, AdminDashboardActivity.class));
+            finish();
+            return;
+        }
+        currentUser = refreshedUser;
+        binding.tvWelcomeName.setText(getString(R.string.welcome_user, currentUser.getName()));
         loadData();
     }
 

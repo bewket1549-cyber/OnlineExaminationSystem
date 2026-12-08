@@ -44,7 +44,14 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
     @Override
     public void onBindViewHolder(@NonNull ReviewViewHolder holder, int position) {
         Question q = questionList.get(position);
-        holder.tvNum.setText("Q" + (position + 1) + " (" + q.getPoints() + " Marks)");
+        if (q.isMatching()) {
+            holder.tvNum.setText("Q" + (position + 1) + " (" +
+                    MatchingQuestionUtils.formatPoints(q.getPoints()) + " each, " +
+                    MatchingQuestionUtils.formatPoints(MatchingQuestionUtils.getTotalPoints(q)) + " Marks total)");
+        } else {
+            holder.tvNum.setText("Q" + (position + 1) + " (" +
+                    MatchingQuestionUtils.formatPoints(q.getPoints()) + " Marks)");
+        }
         holder.tvTypeBadge.setText(q.getTypeDisplayName());
         holder.tvQuestionText.setText(q.getQuestionText());
         holder.tvQuestionText.setVisibility(q.getQuestionText() == null || q.getQuestionText().trim().isEmpty()
@@ -143,9 +150,17 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
             holder.tvUserResponse.setText("Student Response: " + userAns);
             holder.tvTargetResponse.setText("Model Answer: " + targetAns);
             if (q.getEarnedPoints() < 0) {
-                q.setEarnedPoints(isMatch ? q.getPoints() : 0);
+                q.setEarnedPoints(q.isMatching()
+                        ? MatchingQuestionUtils.getCorrectPairCount(
+                        q.getUserTextAnswer(), q.getCorrectTextAnswer(),
+                        MatchingQuestionUtils.parseItems(q.getOptionB())) * q.getPoints()
+                        : (isMatch ? q.getPoints() : 0));
             }
-            holder.tilAwardedMarks.setVisibility(gradingEnabled && (q.isBlank() || q.isWorkout())
+            if (q.isMatching()) {
+                isMatch = q.getEarnedPoints() >= MatchingQuestionUtils.getTotalPoints(q);
+            }
+            boolean teacherGradesQuestion = q.isBlank() || q.isWorkout();
+            holder.tilAwardedMarks.setVisibility(gradingEnabled && teacherGradesQuestion
                     ? View.VISIBLE : View.GONE);
             if (holder.marksWatcher != null) {
                 holder.etAwardedMarks.removeTextChangedListener(holder.marksWatcher);
@@ -153,16 +168,18 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
             }
             if (holder.tilAwardedMarks.getVisibility() == View.VISIBLE) {
                 holder.tilAwardedMarks.setHint("Marks");
-                holder.tilAwardedMarks.setSuffixText("/ " + q.getPoints());
+                holder.tilAwardedMarks.setSuffixText("/ " +
+                        MatchingQuestionUtils.formatPoints(MatchingQuestionUtils.getTotalPoints(q)));
                 holder.etAwardedMarks.setText(formatMarks(q.getEarnedPoints()));
                 holder.marksWatcher = new TextWatcher() {
                     @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
                     @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                         try {
                             double marks = Double.parseDouble(s.toString());
-                            q.setEarnedPoints(marks >= 0 && marks <= q.getPoints() ? marks : -1);
-                            holder.tilAwardedMarks.setError(marks >= 0 && marks <= q.getPoints()
-                                    ? null : "Enter marks from 0 to " + q.getPoints());
+                            double maxPoints = MatchingQuestionUtils.getTotalPoints(q);
+                            q.setEarnedPoints(marks >= 0 && marks <= maxPoints ? marks : -1);
+                            holder.tilAwardedMarks.setError(marks >= 0 && marks <= maxPoints
+                                    ? null : "Enter marks from 0 to " + MatchingQuestionUtils.formatPoints(maxPoints));
                         } catch (NumberFormatException e) {
                             q.setEarnedPoints(-1);
                             holder.tilAwardedMarks.setError(s.length() == 0 ? null : "Enter a valid mark");
@@ -175,22 +192,50 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
                 holder.tilAwardedMarks.setError(null);
             }
 
-            if (gradingEnabled && (q.isBlank() || q.isWorkout())) {
-                holder.tvStatus.setText(formatMarks(q.getEarnedPoints()) + " / " + q.getPoints() + " MARKS");
+            if (gradingEnabled && teacherGradesQuestion) {
+                holder.tvStatus.setText(formatMarks(q.getEarnedPoints()) + " / " +
+                        MatchingQuestionUtils.formatPoints(MatchingQuestionUtils.getTotalPoints(q)) + " MARKS");
                 holder.tvStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_tag));
                 holder.tvStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.primary));
+            } else if (q.isMatching() || q.isBlank() || q.isWorkout()) {
+                holder.tvStatus.setText(formatMarks(q.getEarnedPoints()) + " / " +
+                        MatchingQuestionUtils.formatPoints(MatchingQuestionUtils.getTotalPoints(q)) + " MARKS");
+                holder.tvStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(),
+                        q.getEarnedPoints() >= MatchingQuestionUtils.getTotalPoints(q)
+                                ? R.drawable.bg_badge_pass : R.drawable.bg_badge_fail));
+                holder.tvStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(),
+                        q.getEarnedPoints() >= MatchingQuestionUtils.getTotalPoints(q)
+                                ? R.color.pass_green : R.color.fail_red));
             } else if (isMatch) {
                 holder.tvStatus.setText("CORRECT");
                 holder.tvStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_pass));
                 holder.tvStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.pass_green));
-            } else if (q.isWorkout()) {
-                holder.tvStatus.setText("ESSAY / WORKOUT");
-                holder.tvStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_tag));
-                holder.tvStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.primary));
             } else {
                 holder.tvStatus.setText("INCORRECT");
                 holder.tvStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_fail));
                 holder.tvStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.fail_red));
+            }
+
+            if (holder.commentWatcher != null) {
+                holder.etTeacherComment.removeTextChangedListener(holder.commentWatcher);
+                holder.commentWatcher = null;
+            }
+            holder.tilTeacherComment.setVisibility(gradingEnabled && teacherGradesQuestion ? View.VISIBLE : View.GONE);
+            holder.etTeacherComment.setText(q.getTeacherComment() == null ? "" : q.getTeacherComment());
+            holder.tvTeacherComment.setVisibility(!gradingEnabled && q.getTeacherComment() != null &&
+                    !q.getTeacherComment().trim().isEmpty() ? View.VISIBLE : View.GONE);
+            if (holder.tvTeacherComment.getVisibility() == View.VISIBLE) {
+                holder.tvTeacherComment.setText("Teacher comment: " + q.getTeacherComment());
+            }
+            if (holder.tilTeacherComment.getVisibility() == View.VISIBLE) {
+                holder.commentWatcher = new TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                        q.setTeacherComment(s == null ? "" : s.toString());
+                    }
+                    @Override public void afterTextChanged(Editable s) {}
+                };
+                holder.etTeacherComment.addTextChangedListener(holder.commentWatcher);
             }
         }
 
@@ -213,8 +258,12 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
         TextView tvOptA, tvOptB, tvOptC, tvOptD;
         TextView tvUserResponse, tvTargetResponse, tvExplanation;
         com.google.android.material.textfield.TextInputLayout tilAwardedMarks;
+        com.google.android.material.textfield.TextInputLayout tilTeacherComment;
         EditText etAwardedMarks;
+        EditText etTeacherComment;
+        TextView tvTeacherComment;
         TextWatcher marksWatcher;
+        TextWatcher commentWatcher;
 
         public ReviewViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -234,6 +283,9 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
             tvExplanation = itemView.findViewById(R.id.tvRevExplanation);
             tilAwardedMarks = itemView.findViewById(R.id.tilAwardedMarks);
             etAwardedMarks = itemView.findViewById(R.id.etAwardedMarks);
+            tilTeacherComment = itemView.findViewById(R.id.tilTeacherComment);
+            etTeacherComment = itemView.findViewById(R.id.etTeacherComment);
+            tvTeacherComment = itemView.findViewById(R.id.tvTeacherComment);
         }
     }
 

@@ -47,6 +47,18 @@
             app:cornerRadius="10dp" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/tvExamTotalMarks"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:text="Total marks: 0"
+        android:textColor="@color/primary"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"

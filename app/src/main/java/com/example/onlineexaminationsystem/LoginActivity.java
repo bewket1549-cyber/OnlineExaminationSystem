@@ -3,6 +3,7 @@ package com.example.onlineexaminationsystem;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Patterns;
 import android.view.LayoutInflater;
 import android.widget.Button;
 import android.widget.Toast;
@@ -71,6 +72,15 @@ public class LoginActivity extends AppCompatActivity {
                     Toast.makeText(LoginActivity.this, "All fields are required. Password must be 4 to 6 characters.", Toast.LENGTH_SHORT).show();
                     return;
                 }
+                if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                    setupBinding.etSetupAdminEmail.setError("Enter a valid email address (example: name@example.com)");
+                    return;
+                }
+                setupBinding.etSetupAdminEmail.setError(null);
+                if (dbHelper.checkUserExists(email)) {
+                    setupBinding.etSetupAdminEmail.setError("An account with this email already exists");
+                    return;
+                }
 
                 User adminUser = new User("ADM001", name, email, password, User.ROLE_ADMIN, "ADMIN", "ADMIN", "", "Male", 1);
                 adminUser.setFirstLogin(false); // Admin sets their own password
@@ -98,6 +108,11 @@ public class LoginActivity extends AppCompatActivity {
             return;
         } else {
             binding.tilEmail.setError(null);
+        }
+
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            binding.tilEmail.setError("Enter a valid email address (example: name@example.com)");
+            return;
         }
 
         if (TextUtils.isEmpty(password)) {

@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.onlineexaminationsystem.R;
 import com.example.onlineexaminationsystem.model.Question;
+import com.example.onlineexaminationsystem.utils.MatchingQuestionUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +46,13 @@ public class ManageQuestionAdapter extends RecyclerView.Adapter<ManageQuestionAd
         Question q = questions.get(position);
         holder.tvNum.setText("Q" + (position + 1));
         holder.tvTypeBadge.setText(q.getTypeDisplayName());
-        holder.tvPointsBadge.setText(q.getPoints() + " Mark" + (q.getPoints() > 1 ? "s" : ""));
+        if (q.isMatching()) {
+            holder.tvPointsBadge.setText(MatchingQuestionUtils.formatPoints(q.getPoints()) + " each | " +
+                    MatchingQuestionUtils.formatPoints(MatchingQuestionUtils.getTotalPoints(q)) + " Marks total");
+        } else {
+            holder.tvPointsBadge.setText(MatchingQuestionUtils.formatPoints(q.getPoints()) + " Mark" +
+                    (q.getPoints() > 1 ? "s" : ""));
+        }
         holder.tvText.setText(q.getQuestionText());
 
         if (q.isMCQ()) {

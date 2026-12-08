@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.Patterns;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.AdapterView;
@@ -50,6 +51,19 @@ public class SystemManagementActivity extends AppCompatActivity {
 
     private List<String> selectedTeacherDepts = new ArrayList<>();
     private List<String> selectedTeacherCourses = new ArrayList<>();
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (dbHelper == null || binding == null) return;
+        User refreshedUser = sessionManager.getUserDetails(dbHelper);
+        if (refreshedUser == null || !refreshedUser.isAdmin()) {
+            finish();
+            return;
+        }
+        currentUser = refreshedUser;
+        loadCurrentTab();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -234,6 +248,7 @@ public class SystemManagementActivity extends AppCompatActivity {
             binding.btnAddEntity.setText(R.string.register_teacher);
             binding.rvMgmtItems.setAdapter(teacherAdapter);
 
+            teacherAdapter.setCourses(dbHelper.getAllCourses());
             List<User> teachers = dbHelper.getUsersByRole(User.ROLE_TEACHER);
             teacherAdapter.setUsers(teachers);
             applyUserFilter();
@@ -522,13 +537,12 @@ public class SystemManagementActivity extends AppCompatActivity {
             deptCheckBoxes.add(cb);
         }
 
-        List<String> yearsList = new ArrayList<>();
-        for (int i = 1; i <= 7; i++) {
-            yearsList.add("Year " + i);
+        for (android.widget.CheckBox checkBox : deptCheckBoxes) {
+            checkBox.setOnCheckedChangeListener((buttonView, isChecked) ->
+                    updateCourseYearOptions(courseBinding, deptCheckBoxes, depts,
+                            courseBinding.spinnerCourseYear.getSelectedItemPosition() + 1));
         }
-        ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(SystemManagementActivity.this, R.layout.item_spinner, yearsList);
-        yearAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
-        courseBinding.spinnerCourseYear.setAdapter(yearAdapter);
+        updateCourseYearOptions(courseBinding, deptCheckBoxes, depts, 1);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Add Course")
@@ -544,7 +558,8 @@ public class SystemManagementActivity extends AppCompatActivity {
             addBtn.setOnClickListener(v -> {
                 String code = courseBinding.etCourseCode.getText() != null ? courseBinding.etCourseCode.getText().toString().trim() : "";
                 String title = courseBinding.etCourseTitle.getText() != null ? courseBinding.etCourseTitle.getText().toString().trim() : "";
-                int year = courseBinding.spinnerCourseYear.getSelectedItemPosition() + 1;
+                int yearPosition = courseBinding.spinnerCourseYear.getSelectedItemPosition();
+                int year = yearPosition + 1;
 
                 List<String> selectedDepts = new ArrayList<>();
                 for (android.widget.CheckBox cb : deptCheckBoxes) {
@@ -553,7 +568,8 @@ public class SystemManagementActivity extends AppCompatActivity {
                     }
                 }
 
-                if (TextUtils.isEmpty(code) || TextUtils.isEmpty(title) || selectedDepts.isEmpty()) {
+                if (TextUtils.isEmpty(code) || TextUtils.isEmpty(title) || selectedDepts.isEmpty()
+                        || yearPosition < 0) {
                     Toast.makeText(this, "Course code, title, and at least one department required.", Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -593,15 +609,11 @@ public class SystemManagementActivity extends AppCompatActivity {
             deptCheckBoxes.add(cb);
         }
 
-        List<String> yearsList = new ArrayList<>();
-        for (int i = 1; i <= 7; i++) {
-            yearsList.add("Year " + i);
-        }
-        ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(SystemManagementActivity.this, R.layout.item_spinner, yearsList);
-        yearAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
-        courseBinding.spinnerCourseYear.setAdapter(yearAdapter);
-        if (course.getAcademicYear() >= 1 && course.getAcademicYear() <= 7) {
-            courseBinding.spinnerCourseYear.setSelection(course.getAcademicYear() - 1);
+        updateCourseYearOptions(courseBinding, deptCheckBoxes, depts, course.getAcademicYear());
+        for (android.widget.CheckBox checkBox : deptCheckBoxes) {
+            checkBox.setOnCheckedChangeListener((buttonView, isChecked) ->
+                    updateCourseYearOptions(courseBinding, deptCheckBoxes, depts,
+                            courseBinding.spinnerCourseYear.getSelectedItemPosition() + 1));
         }
 
         AlertDialog dialog = new AlertDialog.Builder(this)
@@ -618,7 +630,8 @@ public class SystemManagementActivity extends AppCompatActivity {
             updateBtn.setOnClickListener(v -> {
                 String code = courseBinding.etCourseCode.getText() != null ? courseBinding.etCourseCode.getText().toString().trim() : "";
                 String title = courseBinding.etCourseTitle.getText() != null ? courseBinding.etCourseTitle.getText().toString().trim() : "";
-                int year = courseBinding.spinnerCourseYear.getSelectedItemPosition() + 1;
+                int yearPosition = courseBinding.spinnerCourseYear.getSelectedItemPosition();
+                int year = yearPosition + 1;
 
                 List<String> selectedDepts = new ArrayList<>();
                 for (android.widget.CheckBox cb : deptCheckBoxes) {
@@ -627,7 +640,8 @@ public class SystemManagementActivity extends AppCompatActivity {
                     }
                 }
 
-                if (TextUtils.isEmpty(code) || TextUtils.isEmpty(title) || selectedDepts.isEmpty()) {
+                if (TextUtils.isEmpty(code) || TextUtils.isEmpty(title) || selectedDepts.isEmpty()
+                        || yearPosition < 0) {
                     Toast.makeText(this, "Course fields required.", Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -645,6 +659,34 @@ public class SystemManagementActivity extends AppCompatActivity {
                     Toast.makeText(this, "Failed to update course.", Toast.LENGTH_SHORT).show();
                 }
             });
+        }
+    }
+
+    private void updateCourseYearOptions(DialogManageCoursesBinding courseBinding,
+                                         List<android.widget.CheckBox> deptCheckBoxes,
+                                         List<Department> departments, int preferredYear) {
+        int maxYear = 0;
+        for (android.widget.CheckBox checkBox : deptCheckBoxes) {
+            if (!checkBox.isChecked()) continue;
+            String selectedCode = String.valueOf(checkBox.getTag());
+            for (Department department : departments) {
+                if (department.getCode() != null &&
+                        department.getCode().equalsIgnoreCase(selectedCode)) {
+                    maxYear = Math.max(maxYear, department.getYearsDuration());
+                    break;
+                }
+            }
+        }
+
+        List<String> years = new ArrayList<>();
+        for (int year = 1; year <= maxYear; year++) years.add("Year " + year);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                SystemManagementActivity.this, R.layout.item_spinner, years);
+        adapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
+        courseBinding.spinnerCourseYear.setAdapter(adapter);
+        if (maxYear > 0) {
+            courseBinding.spinnerCourseYear.setSelection(Math.max(0,
+                    Math.min(preferredYear, maxYear) - 1));
         }
     }
 
@@ -794,6 +836,12 @@ public class SystemManagementActivity extends AppCompatActivity {
                     Toast.makeText(this, "User ID, Name, and Email required.", Toast.LENGTH_SHORT).show();
                     return;
                 }
+
+                if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                    dialogBinding.etAdminRegEmail.setError("Enter a valid email address (example: name@example.com)");
+                    return;
+                }
+                dialogBinding.etAdminRegEmail.setError(null);
 
                 if (dbHelper.checkUserExists(email)) {
                     Toast.makeText(this, "Email already registered.", Toast.LENGTH_SHORT).show();
@@ -1003,6 +1051,17 @@ public class SystemManagementActivity extends AppCompatActivity {
 
                 if (TextUtils.isEmpty(userCode) || TextUtils.isEmpty(name) || TextUtils.isEmpty(email)) {
                     Toast.makeText(this, "User ID, Name, and Email required.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                    dialogBinding.etAdminRegEmail.setError("Enter a valid email address (example: name@example.com)");
+                    return;
+                }
+                dialogBinding.etAdminRegEmail.setError(null);
+
+                if (dbHelper.checkUserExists(email, user.getId())) {
+                    dialogBinding.etAdminRegEmail.setError("An account with this email already exists");
                     return;
                 }
 

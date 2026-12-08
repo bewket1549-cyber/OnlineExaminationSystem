@@ -91,6 +91,11 @@ public class ManageQuestionsActivity extends AppCompatActivity {
     private void loadQuestions() {
         List<Question> questions = dbHelper.getQuestionsForExam(examId);
         adapter.setQuestions(questions);
+        double totalPoints = 0;
+        for (Question question : questions) {
+            totalPoints += MatchingQuestionUtils.getTotalPoints(question);
+        }
+        binding.tvExamTotalMarks.setText("Total marks: " + MatchingQuestionUtils.formatPoints(totalPoints));
         binding.tvEmptyQuestions.setVisibility(questions.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
@@ -105,6 +110,8 @@ public class ManageQuestionsActivity extends AppCompatActivity {
 
         // Dynamic view toggles
         dialogBinding.rgQuestionType.setOnCheckedChangeListener((group, checkedId) -> {
+            dialogBinding.tilPoints.setHint(checkedId == R.id.rbTypeMatching
+                    ? "Points per matching item" : "Points");
             if (checkedId == R.id.rbTypeMCQ) {
                 dialogBinding.tilAddQText.setVisibility(View.VISIBLE);
                 dialogBinding.layoutMcqOptions.setVisibility(View.VISIBLE);
@@ -208,17 +215,18 @@ public class ManageQuestionsActivity extends AppCompatActivity {
                                  Question questionToEdit, boolean isEditMode) {
         String qText = form.etAddQText.getText() != null ? form.etAddQText.getText().toString().trim() : "";
         String pointsText = form.etPoints.getText() != null ? form.etPoints.getText().toString().trim() : "";
-        int points;
+        double points;
         try {
-            points = TextUtils.isEmpty(pointsText) ? 2 : Integer.parseInt(pointsText);
+            points = TextUtils.isEmpty(pointsText) ? 2 : Double.parseDouble(pointsText);
         } catch (NumberFormatException e) {
-            form.tilPoints.setError("Enter a whole number from 1 to 100");
+            form.tilPoints.setError("Enter a number greater than 0 and no more than 100");
             return false;
         }
-        if (points < 1 || points > 100) {
-            form.tilPoints.setError("Enter a value from 1 to 100");
+        if (Double.isNaN(points) || Double.isInfinite(points) || points <= 0 || points > 100) {
+            form.tilPoints.setError("Enter a number greater than 0 and no more than 100");
             return false;
         }
+
         form.tilPoints.setError(null);
         String explanation = form.etExplanation.getText() != null ? form.etExplanation.getText().toString().trim() : "";
 
