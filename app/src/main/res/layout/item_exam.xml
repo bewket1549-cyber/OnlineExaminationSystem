@@ -7,7 +7,7 @@
     android:layout_marginVertical="8dp"
     app:cardCornerRadius="16dp"
     app:cardElevation="2dp"
-    app:strokeColor="#CBD5E1"
+    app:strokeColor="@color/divider"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -40,11 +40,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:background="#FEF3C7"
+                android:background="@color/status_warning_bg"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
                 android:text="Practice"
-                android:textColor="#D97706"
+                android:textColor="@color/warning_yellow"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -53,10 +53,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:background="#DCFCE7"
+                android:background="@color/pass_green_bg"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
-                android:text="🟢 Taken / Active"
+                android:text="Taken / Active"
                 android:textColor="@color/pass_green"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -102,7 +102,7 @@
                 android:id="@+id/tvExamDuration"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="⏱️ 10 mins"
+                android:text="10 mins"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -111,7 +111,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="6dp"
-                android:text="•"
+                android:text="|"
                 android:textColor="@color/text_muted" />
 
             <TextView
@@ -126,7 +126,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="6dp"
-                android:text="•"
+                android:text="|"
                 android:textColor="@color/text_muted" />
 
             <TextView

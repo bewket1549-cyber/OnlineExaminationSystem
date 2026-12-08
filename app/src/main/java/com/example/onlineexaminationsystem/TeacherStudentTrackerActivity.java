@@ -2,6 +2,9 @@ package com.example.onlineexaminationsystem;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.View;
 import android.widget.Toast;
 
@@ -31,6 +34,15 @@ public class TeacherStudentTrackerActivity extends AppCompatActivity {
     private StudentTrackerAdapter trackerAdapter;
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (resultAdapter != null && trackerAdapter != null && currentTeacher != null) {
+            if (binding.tabTeacherTracker.getSelectedTabPosition() == 0) loadSubmissions();
+            else loadEnrolledStudents();
+        }
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityTeacherStudentTrackerBinding.inflate(getLayoutInflater());
@@ -51,6 +63,27 @@ public class TeacherStudentTrackerActivity extends AppCompatActivity {
 
         setupRecyclerViews();
         setupTabs();
+        binding.tilTeacherStudentSearch.setVisibility(View.VISIBLE);
+        binding.tilTeacherStudentSearch.setHint(R.string.search_submissions);
+        binding.etTeacherStudentSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                trackerAdapter.filter(s == null ? "" : s.toString());
+                resultAdapter.filter(s == null ? "" : s.toString());
+                binding.tvEmptyTeacherStudents.setText(TextUtils.isEmpty(s)
+                        ? getString(R.string.no_course_students)
+                        : getString(R.string.no_students_match_search));
+                boolean studentsTab = binding.tabTeacherTracker.getSelectedTabPosition() == 1;
+                binding.tvEmptyTeacherStudents.setVisibility(studentsTab && trackerAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+                binding.tvEmptyTeacherSubmissions.setVisibility(!studentsTab && resultAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
         loadSubmissions();
     }
 
@@ -71,10 +104,14 @@ public class TeacherStudentTrackerActivity extends AppCompatActivity {
                 if (tab.getPosition() == 0) {
                     binding.layoutTeacherSubmissions.setVisibility(View.VISIBLE);
                     binding.layoutTeacherStudents.setVisibility(View.GONE);
+                    binding.tilTeacherStudentSearch.setVisibility(View.VISIBLE);
+                    binding.tilTeacherStudentSearch.setHint(R.string.search_submissions);
                     loadSubmissions();
                 } else {
                     binding.layoutTeacherSubmissions.setVisibility(View.GONE);
                     binding.layoutTeacherStudents.setVisibility(View.VISIBLE);
+                    binding.tilTeacherStudentSearch.setVisibility(View.VISIBLE);
+                    binding.tilTeacherStudentSearch.setHint(R.string.search_tracker_students);
                     loadEnrolledStudents();
                 }
             }
@@ -91,14 +128,18 @@ public class TeacherStudentTrackerActivity extends AppCompatActivity {
         // Strictly get submissions for teacher's courses/exams
         List<ExamResult> results = dbHelper.getResultsForTeacherStrict(currentTeacher);
         resultAdapter.setResults(results);
-        binding.tvEmptyTeacherSubmissions.setVisibility(results.isEmpty() ? View.VISIBLE : View.GONE);
+        resultAdapter.filter(binding.etTeacherStudentSearch.getText() == null
+                ? "" : binding.etTeacherStudentSearch.getText().toString());
+        binding.tvEmptyTeacherSubmissions.setVisibility(resultAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
     }
 
     private void loadEnrolledStudents() {
         // Strictly get students taking teacher's courses
         List<User> students = dbHelper.getStudentsForTeacherStrict(currentTeacher);
         trackerAdapter.setStudents(students);
-        binding.tvEmptyTeacherStudents.setVisibility(students.isEmpty() ? View.VISIBLE : View.GONE);
+        trackerAdapter.filter(binding.etTeacherStudentSearch.getText() == null
+                ? "" : binding.etTeacherStudentSearch.getText().toString());
+        binding.tvEmptyTeacherStudents.setVisibility(trackerAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
     }
 
     private void openStudentQuestionReview(ExamResult result) {
@@ -111,9 +152,15 @@ public class TeacherStudentTrackerActivity extends AppCompatActivity {
         if (result.getUserAnswers() != null && !result.getUserAnswers().isEmpty()) {
             String[] answers = result.getUserAnswers().split(",");
             for (int i = 0; i < questions.size() && i < answers.length; i++) {
-                try {
-                    questions.get(i).setSelectedOption(Integer.parseInt(answers[i].trim()));
-                } catch (Exception ignored) {}
+                if (questions.get(i).isMCQ() || questions.get(i).isTrueFalse()) {
+                    try {
+                        questions.get(i).setSelectedOption(Integer.parseInt(answers[i].trim()));
+                    } catch (NumberFormatException ignored) {
+                        questions.get(i).setSelectedOption(-1);
+                    }
+                } else {
+                    questions.get(i).setUserTextAnswer(answers[i].trim());
+                }
             }
         }
 

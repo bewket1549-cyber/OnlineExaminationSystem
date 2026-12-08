@@ -52,7 +52,7 @@ public class StudentDashboardActivity extends AppCompatActivity {
             return;
         }
 
-        binding.tvWelcomeName.setText("Welcome, " + currentUser.getName() + "!");
+        binding.tvWelcomeName.setText(getString(R.string.welcome_user, currentUser.getName()));
 
         binding.btnLogout.setOnClickListener(v -> confirmLogout());
         binding.btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -174,9 +174,15 @@ public class StudentDashboardActivity extends AppCompatActivity {
         if (result.getUserAnswers() != null && !result.getUserAnswers().isEmpty()) {
             String[] answers = result.getUserAnswers().split(",");
             for (int i = 0; i < questions.size() && i < answers.length; i++) {
-                try {
-                    questions.get(i).setSelectedOption(Integer.parseInt(answers[i].trim()));
-                } catch (Exception ignored) {}
+                if (questions.get(i).isMCQ() || questions.get(i).isTrueFalse()) {
+                    try {
+                        questions.get(i).setSelectedOption(Integer.parseInt(answers[i].trim()));
+                    } catch (NumberFormatException ignored) {
+                        questions.get(i).setSelectedOption(-1);
+                    }
+                } else {
+                    questions.get(i).setUserTextAnswer(answers[i].trim());
+                }
             }
         }
 

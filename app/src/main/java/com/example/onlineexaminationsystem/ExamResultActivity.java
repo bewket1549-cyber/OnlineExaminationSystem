@@ -18,6 +18,12 @@ public class ExamResultActivity extends AppCompatActivity {
     private ExamResult result;
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (binding != null && result != null) displayResults();
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityExamResultBinding.inflate(getLayoutInflater());
@@ -45,12 +51,16 @@ public class ExamResultActivity extends AppCompatActivity {
         binding.tvResExamTitle.setText(result.getExamTitle() != null ? result.getExamTitle() : "Exam Result");
         binding.tvResultScorePercent.setText(String.format(Locale.getDefault(), "%.0f%%", result.getScore()));
 
-        if (result.isPassed()) {
-            binding.tvResultStatusTag.setText("🎉 EXAM PASSED");
+        if (result.getPassMarkPercent() <= 0) {
+            binding.tvResultStatusTag.setText("NO PASS MARK");
+            binding.tvResultStatusTag.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_badge_tag));
+            binding.tvResultStatusTag.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        } else if (result.isPassed()) {
+            binding.tvResultStatusTag.setText("EXAM PASSED");
             binding.tvResultStatusTag.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_badge_pass));
             binding.tvResultStatusTag.setTextColor(ContextCompat.getColor(this, R.color.pass_green));
         } else {
-            binding.tvResultStatusTag.setText("❌ EXAM FAILED");
+            binding.tvResultStatusTag.setText("EXAM FAILED");
             binding.tvResultStatusTag.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_badge_fail));
             binding.tvResultStatusTag.setTextColor(ContextCompat.getColor(this, R.color.fail_red));
         }

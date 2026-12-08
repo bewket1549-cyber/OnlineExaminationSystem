@@ -9,7 +9,7 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/background_light"
         app:elevation="2dp">
 
         <com.google.android.material.appbar.MaterialToolbar
@@ -23,8 +23,18 @@
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvQuestionReview"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingVertical="8dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSaveMarks"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="12dp"
+        android:text="Save marks and update score"
+        android:visibility="gone" />
 
 </LinearLayout>

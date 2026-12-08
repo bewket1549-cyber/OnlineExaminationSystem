@@ -14,7 +14,7 @@
         <com.google.android.material.appbar.AppBarLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/white"
+            android:background="@color/background_light"
             app:elevation="2dp">
 
             <com.google.android.material.appbar.MaterialToolbar
@@ -28,10 +28,46 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="16dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="12dp"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="2dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_gradient_header"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:id="@+id/tvExamFormHeading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Build an exam"
+                    android:textColor="@color/white"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Set the exam details, access, and result preferences."
+                    android:textColor="#E0E7FF"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="16dp"
             app:cardCornerRadius="16dp"
             app:cardElevation="2dp"
-            app:strokeColor="#CBD5E1"
+            app:strokeColor="@color/divider"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -56,6 +92,7 @@
                         android:id="@+id/etCreateExamTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:maxLength="80"
                         android:inputType="textCapWords" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -80,7 +117,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_option_dark" />
+                        android:background="@drawable/bg_option_default"
+                        android:popupBackground="@color/surface_white"
+                        android:dropDownVerticalOffset="4dp" />
                 </LinearLayout>
 
                 <!-- Duration -->
@@ -100,6 +139,7 @@
                         android:id="@+id/etCreateExamDuration"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:maxLength="4"
                         android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -121,6 +161,7 @@
                         android:id="@+id/etCreateExamPassMark"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:maxLength="3"
                         android:inputType="number" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -147,14 +188,14 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="📝 Practice Test" />
+                        android:text="Practice Test" />
 
                     <RadioButton
                         android:id="@+id/rbOfficialType"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="🎓 Official Exam" />
+                        android:text="Official Exam" />
                 </RadioGroup>
 
                 <!-- Permission Toggle Switch -->

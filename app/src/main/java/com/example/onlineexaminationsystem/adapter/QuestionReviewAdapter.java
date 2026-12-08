@@ -4,6 +4,9 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.EditText;
+import android.text.TextWatcher;
+import android.text.Editable;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -11,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.onlineexaminationsystem.R;
 import com.example.onlineexaminationsystem.model.Question;
+import com.example.onlineexaminationsystem.utils.MatchingQuestionUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +22,12 @@ import java.util.List;
 public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAdapter.ReviewViewHolder> {
 
     private List<Question> questionList = new ArrayList<>();
+    private boolean gradingEnabled;
+
+    public void setGradingEnabled(boolean enabled) {
+        gradingEnabled = enabled;
+        notifyDataSetChanged();
+    }
 
     public void setQuestions(List<Question> questions) {
         this.questionList = questions;
@@ -37,6 +47,8 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
         holder.tvNum.setText("Q" + (position + 1) + " (" + q.getPoints() + " Marks)");
         holder.tvTypeBadge.setText(q.getTypeDisplayName());
         holder.tvQuestionText.setText(q.getQuestionText());
+        holder.tvQuestionText.setVisibility(q.getQuestionText() == null || q.getQuestionText().trim().isEmpty()
+                ? View.GONE : View.VISIBLE);
 
         if (q.isMCQ() || q.isTrueFalse()) {
             holder.layoutOptions.setVisibility(View.VISIBLE);
@@ -112,15 +124,62 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
             holder.layoutOptions.setVisibility(View.GONE);
             holder.layoutTextAnswers.setVisibility(View.VISIBLE);
 
-            String userAns = q.getUserTextAnswer() != null ? q.getUserTextAnswer() : "No answer given";
-            String targetAns = q.getCorrectTextAnswer() != null ? q.getCorrectTextAnswer() : "N/A";
+            String userAns = q.getUserTextAnswer() != null && !q.getUserTextAnswer().trim().isEmpty()
+                    ? q.getUserTextAnswer()
+                    : "No answer given";
+            String targetAns = q.getCorrectTextAnswer() != null && !q.getCorrectTextAnswer().trim().isEmpty()
+                    ? q.getCorrectTextAnswer() : (q.isWorkout() ? "Not provided; grade manually" : "N/A");
+            boolean isMatch;
+            if (q.isMatching()) {
+                java.util.List<String> leftItems = MatchingQuestionUtils.parseItems(q.getOptionA());
+                java.util.List<String> rightItems = MatchingQuestionUtils.parseItems(q.getOptionB());
+                userAns = MatchingQuestionUtils.formatPairs(userAns, leftItems, rightItems);
+                targetAns = MatchingQuestionUtils.formatPairs(targetAns, leftItems, rightItems);
+                isMatch = MatchingQuestionUtils.isAnswerCorrect(q.getUserTextAnswer(), q.getCorrectTextAnswer(), rightItems);
+            } else {
+                isMatch = !userAns.equals("No answer given") && userAns.trim().equalsIgnoreCase(targetAns.trim());
+            }
 
             holder.tvUserResponse.setText("Student Response: " + userAns);
             holder.tvTargetResponse.setText("Model Answer: " + targetAns);
+            if (q.getEarnedPoints() < 0) {
+                q.setEarnedPoints(isMatch ? q.getPoints() : 0);
+            }
+            holder.tilAwardedMarks.setVisibility(gradingEnabled && (q.isBlank() || q.isWorkout())
+                    ? View.VISIBLE : View.GONE);
+            if (holder.marksWatcher != null) {
+                holder.etAwardedMarks.removeTextChangedListener(holder.marksWatcher);
+                holder.marksWatcher = null;
+            }
+            if (holder.tilAwardedMarks.getVisibility() == View.VISIBLE) {
+                holder.tilAwardedMarks.setHint("Marks");
+                holder.tilAwardedMarks.setSuffixText("/ " + q.getPoints());
+                holder.etAwardedMarks.setText(formatMarks(q.getEarnedPoints()));
+                holder.marksWatcher = new TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                        try {
+                            double marks = Double.parseDouble(s.toString());
+                            q.setEarnedPoints(marks >= 0 && marks <= q.getPoints() ? marks : -1);
+                            holder.tilAwardedMarks.setError(marks >= 0 && marks <= q.getPoints()
+                                    ? null : "Enter marks from 0 to " + q.getPoints());
+                        } catch (NumberFormatException e) {
+                            q.setEarnedPoints(-1);
+                            holder.tilAwardedMarks.setError(s.length() == 0 ? null : "Enter a valid mark");
+                        }
+                    }
+                    @Override public void afterTextChanged(Editable s) {}
+                };
+                holder.etAwardedMarks.addTextChangedListener(holder.marksWatcher);
+            } else {
+                holder.tilAwardedMarks.setError(null);
+            }
 
-            boolean isMatch = !userAns.equalsIgnoreCase("No answer given") && userAns.trim().equalsIgnoreCase(targetAns.trim());
-
-            if (isMatch) {
+            if (gradingEnabled && (q.isBlank() || q.isWorkout())) {
+                holder.tvStatus.setText(formatMarks(q.getEarnedPoints()) + " / " + q.getPoints() + " MARKS");
+                holder.tvStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_tag));
+                holder.tvStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.primary));
+            } else if (isMatch) {
                 holder.tvStatus.setText("CORRECT");
                 holder.tvStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_pass));
                 holder.tvStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.pass_green));
@@ -153,6 +212,9 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
         View layoutOptions, layoutTextAnswers, layoutExplanation;
         TextView tvOptA, tvOptB, tvOptC, tvOptD;
         TextView tvUserResponse, tvTargetResponse, tvExplanation;
+        com.google.android.material.textfield.TextInputLayout tilAwardedMarks;
+        EditText etAwardedMarks;
+        TextWatcher marksWatcher;
 
         public ReviewViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -170,6 +232,12 @@ public class QuestionReviewAdapter extends RecyclerView.Adapter<QuestionReviewAd
             tvUserResponse = itemView.findViewById(R.id.tvRevUserResponse);
             tvTargetResponse = itemView.findViewById(R.id.tvRevTargetResponse);
             tvExplanation = itemView.findViewById(R.id.tvRevExplanation);
+            tilAwardedMarks = itemView.findViewById(R.id.tilAwardedMarks);
+            etAwardedMarks = itemView.findViewById(R.id.etAwardedMarks);
         }
+    }
+
+    private String formatMarks(double marks) {
+        return marks == Math.rint(marks) ? String.valueOf((int) marks) : String.valueOf(marks);
     }
 }

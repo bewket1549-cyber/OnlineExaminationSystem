@@ -9,7 +9,7 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/background_light"
         app:elevation="2dp">
 
         <com.google.android.material.appbar.MaterialToolbar
@@ -43,7 +43,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:backgroundTint="@color/primary"
-            android:text="➕ Add Question"
+            android:text="Add question"
             app:cornerRadius="10dp" />
     </LinearLayout>
 
@@ -65,7 +65,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:layout_margin="32dp"
-            android:text="No questions added yet. Tap \'➕ Add Question\' to create MCQs."
+            android:text="No questions yet. Add one to get started."
             android:textColor="@color/text_secondary"
             android:textSize="15sp"
             android:visibility="gone" />

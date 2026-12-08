@@ -2,6 +2,8 @@ package com.example.onlineexaminationsystem;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.widget.Toast;
 
@@ -31,6 +33,15 @@ public class StudentResultsActivity extends AppCompatActivity {
     private StudentTrackerAdapter trackerAdapter;
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (resultAdapter != null && trackerAdapter != null && binding != null) {
+            if (binding.tabResults.getSelectedTabPosition() == 0) loadResults();
+            else loadTracker();
+        }
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityStudentResultsBinding.inflate(getLayoutInflater());
@@ -45,6 +56,22 @@ public class StudentResultsActivity extends AppCompatActivity {
 
         setupRecyclerViews();
         setupTabs();
+        binding.etResultsSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                resultAdapter.filter(s == null ? "" : s.toString());
+                trackerAdapter.filter(s == null ? "" : s.toString());
+                boolean trackerVisible = binding.tabResults.getSelectedTabPosition() == 1;
+                binding.tvEmptyAllResults.setVisibility(!trackerVisible && resultAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+                binding.tvEmptyTracker.setVisibility(trackerVisible && trackerAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
         loadResults();
     }
 
@@ -65,10 +92,13 @@ public class StudentResultsActivity extends AppCompatActivity {
                 if (tab.getPosition() == 0) {
                     binding.layoutSubmissions.setVisibility(View.VISIBLE);
                     binding.layoutTracker.setVisibility(View.GONE);
+                    binding.tilResultsSearch.setHint(R.string.search_submissions);
+                    binding.tvEmptyAllResults.setVisibility(resultAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
                     loadResults();
                 } else {
                     binding.layoutSubmissions.setVisibility(View.GONE);
                     binding.layoutTracker.setVisibility(View.VISIBLE);
+                    binding.tilResultsSearch.setHint(R.string.search_tracker_students);
                     loadTracker();
                 }
             }
@@ -92,7 +122,8 @@ public class StudentResultsActivity extends AppCompatActivity {
             results = dbHelper.getAllResults();
         }
         resultAdapter.setResults(results);
-        binding.tvEmptyAllResults.setVisibility(results.isEmpty() ? View.VISIBLE : View.GONE);
+        resultAdapter.filter(binding.etResultsSearch.getText() == null ? "" : binding.etResultsSearch.getText().toString());
+        binding.tvEmptyAllResults.setVisibility(resultAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
     }
 
     private void loadTracker() {
@@ -106,7 +137,8 @@ public class StudentResultsActivity extends AppCompatActivity {
             students = dbHelper.getUsersByRole(User.ROLE_STUDENT);
         }
         trackerAdapter.setStudents(students);
-        binding.tvEmptyTracker.setVisibility(students.isEmpty() ? View.VISIBLE : View.GONE);
+        trackerAdapter.filter(binding.etResultsSearch.getText() == null ? "" : binding.etResultsSearch.getText().toString());
+        binding.tvEmptyTracker.setVisibility(trackerAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
     }
 
     private void openStudentQuestionReview(ExamResult result) {
@@ -120,9 +152,15 @@ public class StudentResultsActivity extends AppCompatActivity {
         if (result.getUserAnswers() != null && !result.getUserAnswers().isEmpty()) {
             String[] answers = result.getUserAnswers().split(",");
             for (int i = 0; i < questions.size() && i < answers.length; i++) {
-                try {
-                    questions.get(i).setSelectedOption(Integer.parseInt(answers[i].trim()));
-                } catch (Exception ignored) {}
+                if (questions.get(i).isMCQ() || questions.get(i).isTrueFalse()) {
+                    try {
+                        questions.get(i).setSelectedOption(Integer.parseInt(answers[i].trim()));
+                    } catch (NumberFormatException ignored) {
+                        questions.get(i).setSelectedOption(-1);
+                    }
+                } else {
+                    questions.get(i).setUserTextAnswer(answers[i].trim());
+                }
             }
         }
 

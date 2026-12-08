@@ -3,6 +3,8 @@ package com.example.onlineexaminationsystem;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.AdapterView;
@@ -29,6 +31,7 @@ import com.example.onlineexaminationsystem.model.Department;
 import com.example.onlineexaminationsystem.model.Exam;
 import com.example.onlineexaminationsystem.model.User;
 import com.example.onlineexaminationsystem.utils.SessionManager;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +63,14 @@ public class AdminDashboardActivity extends AppCompatActivity {
             return;
         }
 
-        binding.tvAdminWelcome.setText("Welcome, " + currentUser.getName() + " (" + currentUser.getRole() + ")");
+        binding.tvAdminWelcome.setText(getString(R.string.welcome_user, currentUser.getName()));
+        if (currentUser.isAdmin()) {
+            binding.tvAdminSubRole.setText(R.string.admin_dashboard_subtitle);
+            binding.tvExamsSectionTitle.setText(R.string.all_exams);
+        } else {
+            binding.tvAdminSubRole.setText(R.string.teacher_dashboard_subtitle);
+            binding.tvExamsSectionTitle.setText(R.string.teacher_exams);
+        }
 
         binding.btnAdminLogout.setOnClickListener(v -> confirmLogout());
         binding.btnAdminSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -82,31 +92,25 @@ public class AdminDashboardActivity extends AppCompatActivity {
             binding.cardManageCourses.setVisibility(View.VISIBLE);
             binding.cardManageTeachers.setVisibility(View.VISIBLE);
             binding.cardManageStudents.setVisibility(View.VISIBLE);
-            binding.cardManageTests.setVisibility(View.VISIBLE);
+            binding.layoutExamSection.setVisibility(View.GONE);
 
-            binding.cardRegisterUser.setOnClickListener(v -> showRegisterUserDialog());
-            binding.cardManageDepts.setOnClickListener(v -> showManageDeptsDialog());
-            binding.cardManageCourses.setOnClickListener(v -> showManageCoursesDialog());
-            binding.cardManageTeachers.setOnClickListener(v -> showTeachersManagementDialog());
-            binding.cardManageStudents.setOnClickListener(v -> showStudentsManagementDialog());
-            binding.cardManageTests.setOnClickListener(v -> {
-                binding.rvAdminExams.requestFocus();
-                Toast.makeText(this, "Showing all test objects", Toast.LENGTH_SHORT).show();
-            });
+            binding.cardRegisterUser.setOnClickListener(v -> openUserManagement(4));
+            binding.cardManageDepts.setOnClickListener(v -> openUserManagement(0));
+            binding.cardManageCourses.setOnClickListener(v -> openUserManagement(1));
+            binding.cardManageTeachers.setOnClickListener(v -> openUserManagement(2));
+            binding.cardManageStudents.setOnClickListener(v -> openUserManagement(3));
 
         } else {
             // Teacher View
             binding.cardCreateExam.setVisibility(View.VISIBLE);
-            binding.cardCreateExam.setOnClickListener(v -> {
-                startActivity(new Intent(AdminDashboardActivity.this, CreateExamActivity.class));
-            });
+            binding.cardCreateExam.setOnClickListener(v -> showTeacherCoursePicker());
 
             binding.cardRegisterUser.setVisibility(View.GONE);
             binding.cardManageDepts.setVisibility(View.GONE);
             binding.cardManageCourses.setVisibility(View.GONE);
             binding.cardManageTeachers.setVisibility(View.GONE);
             binding.cardManageStudents.setVisibility(View.GONE);
-            binding.cardManageTests.setVisibility(View.GONE);
+            binding.layoutExamSection.setVisibility(View.GONE);
         }
 
         setupRecyclerView();
@@ -116,6 +120,12 @@ public class AdminDashboardActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         loadExams();
+    }
+
+    private void openUserManagement(int tab) {
+        Intent intent = new Intent(this, SystemManagementActivity.class);
+        intent.putExtra("initial_tab", tab);
+        startActivity(intent);
     }
 
     private void setupRecyclerView() {
@@ -129,8 +139,15 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
             @Override
             public void onEditClick(Exam exam) {
+                if (currentUser.isTeacher() && exam.getCourse() != null && exam.getCourse().contains(",")) {
+                    showTeacherCoursePicker(exam);
+                    return;
+                }
                 Intent intent = new Intent(AdminDashboardActivity.this, CreateExamActivity.class);
                 intent.putExtra("EDIT_EXAM_ID", exam.getId());
+                if (currentUser.isTeacher() && exam.getCourse() != null && !exam.getCourse().contains(",")) {
+                    intent.putExtra(CreateExamActivity.EXTRA_SELECTED_COURSE, exam.getCourse());
+                }
                 startActivity(intent);
             }
 
@@ -142,6 +159,110 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         binding.rvAdminExams.setLayoutManager(new LinearLayoutManager(this));
         binding.rvAdminExams.setAdapter(examAdapter);
+
+        binding.etExamSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                examAdapter.filter(s != null ? s.toString() : "");
+                binding.tvAdminEmptyExams.setText(s == null || s.length() == 0
+                        ? getString(R.string.no_exams_available)
+                        : getString(R.string.no_exams_search_match));
+                binding.tvAdminEmptyExams.setVisibility(examAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+    }
+
+    private void showTeacherCoursePicker() {
+        showTeacherCoursePicker(null);
+    }
+
+    private void showTeacherCoursePicker(Exam examToEdit) {
+        List<String> assignedCourses = currentUser.getCourseList();
+        List<Course> courses = new ArrayList<>();
+        List<String> examCourses = new ArrayList<>();
+        if (examToEdit != null && examToEdit.getCourse() != null) {
+            for (String name : examToEdit.getCourse().split(",")) {
+                examCourses.add(name.trim());
+            }
+        }
+        for (String assignedCourse : assignedCourses) {
+            Course course = dbHelper.getCourseByTitle(assignedCourse);
+            if (course != null && !TextUtils.isEmpty(course.getDepartmentCode()) &&
+                    dbHelper.checkDepartmentMatch(course.getDepartmentCode(), currentUser.getDepartment()) &&
+                    (examToEdit == null || matchesCourse(course, examCourses))) {
+                boolean alreadyAdded = false;
+                for (Course existing : courses) {
+                    if (existing.getId() == course.getId()) {
+                        alreadyAdded = true;
+                        break;
+                    }
+                }
+                if (!alreadyAdded) courses.add(course);
+            }
+        }
+
+        if (courses.isEmpty()) {
+            Toast.makeText(this, "No valid assigned courses found. Contact the administrator.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String[] courseLabels = new String[courses.size()];
+        for (int i = 0; i < courses.size(); i++) {
+            Course course = courses.get(i);
+            courseLabels[i] = course.getTitle() + " | " + course.getCode() + " | Year " + course.getAcademicYear();
+        }
+
+        if (courses.size() == 1) {
+            if (examToEdit == null) {
+                startCreateExam(courses.get(0).getTitle());
+            } else {
+                startEditExam(examToEdit.getId(), courses.get(0).getTitle());
+            }
+            return;
+        }
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(examToEdit == null ? "Choose a course" : "Choose the exam course")
+                .setMessage(examToEdit == null
+                        ? "The exam will be available only to students enrolled in the selected course."
+                        : "Choose which assigned course this exam should belong to.")
+                .setItems(courseLabels, (dialog, which) -> {
+                    String selectedCourse = courses.get(which).getTitle();
+                    if (examToEdit == null) {
+                        startCreateExam(selectedCourse);
+                    } else {
+                        startEditExam(examToEdit.getId(), selectedCourse);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void startCreateExam(String courseTitle) {
+        Intent intent = new Intent(this, CreateExamActivity.class);
+        intent.putExtra(CreateExamActivity.EXTRA_SELECTED_COURSE, courseTitle);
+        startActivity(intent);
+    }
+
+    private void startEditExam(int examId, String courseTitle) {
+        Intent intent = new Intent(this, CreateExamActivity.class);
+        intent.putExtra("EDIT_EXAM_ID", examId);
+        intent.putExtra(CreateExamActivity.EXTRA_SELECTED_COURSE, courseTitle);
+        startActivity(intent);
+    }
+
+    private boolean matchesCourse(Course course, List<String> courseNames) {
+        for (String courseName : courseNames) {
+            Course examCourse = dbHelper.getCourseByTitle(courseName);
+            if (examCourse != null && examCourse.getId() == course.getId()) return true;
+        }
+        return false;
     }
 
     private void loadExams() {
@@ -154,7 +275,12 @@ public class AdminDashboardActivity extends AppCompatActivity {
             exams = dbHelper.getAllExams();
         }
         examAdapter.setExams(exams);
-        binding.tvAdminEmptyExams.setVisibility(exams.isEmpty() ? View.VISIBLE : View.GONE);
+        boolean searching = binding.etExamSearch.getText() != null &&
+                binding.etExamSearch.getText().length() > 0;
+        binding.tvAdminEmptyExams.setText(searching
+                ? "No exams match your search."
+                : "No exams available.");
+        binding.tvAdminEmptyExams.setVisibility(examAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
     }
 
     private void showRegisterUserDialog() {
@@ -349,7 +475,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
                     courseStr = TextUtils.join(", ", selectedTeacherCourseList);
                 }
 
-                User newUser = new User(userCode, name, email, "123456", role, deptStr, courseStr, "", "Male", selectedYear);
+                User newUser = new User(userCode, name, email, "123456", role, deptStr, courseStr,
+                        valueOf(dialogBinding.etAdminRegPhone), valueOrDefault(valueOf(dialogBinding.etAdminRegGender), "Not specified"), selectedYear);
 
                 boolean success = dbHelper.registerUser(newUser);
                 if (success) {
@@ -373,7 +500,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         scrollView.addView(container);
 
         Button btnAddNew = new Button(this);
-        btnAddNew.setText("➕ Add New Department");
+        btnAddNew.setText("Add Department");
         btnAddNew.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.primary));
         btnAddNew.setTextColor(ContextCompat.getColor(this, R.color.white));
         container.addView(btnAddNew);
@@ -405,7 +532,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 row.setLayoutParams(lp);
 
                 TextView tvDeptInfo = new TextView(this);
-                tvDeptInfo.setText("🏢 " + d.getName() + " (" + d.getCode() + ") - " + d.getYearsDuration() + " Yrs");
+                tvDeptInfo.setText(d.getName() + " (" + d.getCode() + ") - " + d.getYearsDuration() + " years");
                 tvDeptInfo.setTextSize(15);
                 tvDeptInfo.setTypeface(null, android.graphics.Typeface.BOLD);
                 tvDeptInfo.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
@@ -415,12 +542,12 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 actionsRow.setPadding(0, 8, 0, 0);
 
                 Button btnEdit = new Button(this, null, android.R.attr.borderlessButtonStyle);
-                btnEdit.setText("✏️ Edit");
+                btnEdit.setText("Edit");
                 btnEdit.setTextColor(ContextCompat.getColor(this, R.color.primary));
                 btnEdit.setOnClickListener(v -> showEditDeptDialog(d));
 
                 Button btnDelete = new Button(this, null, android.R.attr.borderlessButtonStyle);
-                btnDelete.setText("🗑️ Delete");
+                btnDelete.setText("Delete");
                 btnDelete.setTextColor(ContextCompat.getColor(this, R.color.fail_red));
                 btnDelete.setOnClickListener(v -> confirmDeleteDept(d));
 
@@ -569,7 +696,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         scrollView.addView(container);
 
         Button btnAddNew = new Button(this);
-        btnAddNew.setText("➕ Add New Course");
+        btnAddNew.setText("Add Course");
         btnAddNew.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.primary));
         btnAddNew.setTextColor(ContextCompat.getColor(this, R.color.white));
         container.addView(btnAddNew);
@@ -602,7 +729,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
                 TextView tvCourseInfo = new TextView(this);
                 String deptNames = resolveDepartmentNames(c.getDepartmentCode(), dbHelper.getAllDepartments());
-                tvCourseInfo.setText("📚 " + c.getTitle() + " (" + c.getCode() + ")\nDept: " + deptNames + " | Year " + c.getAcademicYear());
+                tvCourseInfo.setText(c.getTitle() + " (" + c.getCode() + ")\nDepartment: " + deptNames + " | Year " + c.getAcademicYear());
                 tvCourseInfo.setTextSize(15);
                 tvCourseInfo.setTypeface(null, android.graphics.Typeface.BOLD);
                 tvCourseInfo.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
@@ -612,12 +739,12 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 actionsRow.setPadding(0, 8, 0, 0);
 
                 Button btnEdit = new Button(this, null, android.R.attr.borderlessButtonStyle);
-                btnEdit.setText("✏️ Edit");
+                btnEdit.setText("Edit");
                 btnEdit.setTextColor(ContextCompat.getColor(this, R.color.primary));
                 btnEdit.setOnClickListener(v -> showEditCourseDialog(c));
 
                 Button btnDelete = new Button(this, null, android.R.attr.borderlessButtonStyle);
-                btnDelete.setText("🗑️ Delete");
+                btnDelete.setText("Delete");
                 btnDelete.setTextColor(ContextCompat.getColor(this, R.color.fail_red));
                 btnDelete.setOnClickListener(v -> confirmDeleteCourse(c));
 
@@ -822,7 +949,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         scrollView.addView(layout);
 
         Button btnAddNew = new Button(this);
-        btnAddNew.setText("➕ Register Teacher");
+        btnAddNew.setText("Register Teacher");
         btnAddNew.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.primary));
         btnAddNew.setTextColor(ContextCompat.getColor(this, R.color.white));
         layout.addView(btnAddNew);
@@ -846,7 +973,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 row.setLayoutParams(lp);
 
                 TextView tvName = new TextView(this);
-                tvName.setText("👨‍🏫 " + t.getName() + " (ID: " + t.getUserCodeId() + ")");
+                tvName.setText(t.getName() + " (ID: " + t.getUserCodeId() + ")");
                 tvName.setTextSize(16);
                 tvName.setTypeface(null, android.graphics.Typeface.BOLD);
                 tvName.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
@@ -860,10 +987,10 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 TextView tvStatus = new TextView(this);
                 boolean createdExam = dbHelper.hasTeacherCreatedAnyExam(t.getId());
                 if (createdExam) {
-                    tvStatus.setText("✅ Exam(s) Created");
+                    tvStatus.setText("Exam(s) created");
                     tvStatus.setTextColor(ContextCompat.getColor(this, R.color.pass_green));
                 } else {
-                    tvStatus.setText("⏳ No Exam Created Yet");
+                    tvStatus.setText("No exam created");
                     tvStatus.setTextColor(ContextCompat.getColor(this, R.color.fail_red));
                 }
                 tvStatus.setTextSize(12);
@@ -873,12 +1000,12 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 actionsRow.setPadding(0, 8, 0, 0);
 
                 Button btnEdit = new Button(this, null, android.R.attr.borderlessButtonStyle);
-                btnEdit.setText("✏️ Edit Teacher");
+                btnEdit.setText("Edit Teacher");
                 btnEdit.setTextColor(ContextCompat.getColor(this, R.color.primary));
                 btnEdit.setOnClickListener(v -> showEditUserDialog(t));
 
                 Button btnDelete = new Button(this, null, android.R.attr.borderlessButtonStyle);
-                btnDelete.setText("🗑️ Delete");
+                btnDelete.setText("Delete");
                 btnDelete.setTextColor(ContextCompat.getColor(this, R.color.fail_red));
                 btnDelete.setOnClickListener(v -> confirmDeleteUser(t));
 
@@ -918,7 +1045,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         scrollView.addView(layout);
 
         Button btnAddNew = new Button(this);
-        btnAddNew.setText("➕ Register Student");
+        btnAddNew.setText("Register Student");
         btnAddNew.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.primary));
         btnAddNew.setTextColor(ContextCompat.getColor(this, R.color.white));
         layout.addView(btnAddNew);
@@ -942,7 +1069,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 row.setLayoutParams(lp);
 
                 TextView tvName = new TextView(this);
-                tvName.setText("👨‍🎓 " + s.getName() + " (ID: " + s.getUserCodeId() + ")");
+                tvName.setText(s.getName() + " (ID: " + s.getUserCodeId() + ")");
                 tvName.setTextSize(16);
                 tvName.setTypeface(null, android.graphics.Typeface.BOLD);
                 tvName.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
@@ -957,10 +1084,10 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 TextView tvStatus = new TextView(this);
                 boolean hasSubmitted = !dbHelper.getUserResults(s.getId()).isEmpty();
                 if (hasSubmitted) {
-                    tvStatus.setText("✅ Submitted Test(s)");
+                    tvStatus.setText("Submitted test(s)");
                     tvStatus.setTextColor(ContextCompat.getColor(this, R.color.pass_green));
                 } else {
-                    tvStatus.setText("⏳ Not Taken Yet");
+                    tvStatus.setText("Not taken yet");
                     tvStatus.setTextColor(ContextCompat.getColor(this, R.color.fail_red));
                 }
                 tvStatus.setTextSize(12);
@@ -970,12 +1097,12 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 actionsRow.setPadding(0, 8, 0, 0);
 
                 Button btnEdit = new Button(this, null, android.R.attr.borderlessButtonStyle);
-                btnEdit.setText("✏️ Edit Student");
+                btnEdit.setText("Edit Student");
                 btnEdit.setTextColor(ContextCompat.getColor(this, R.color.primary));
                 btnEdit.setOnClickListener(v -> showEditUserDialog(s));
 
                 Button btnDelete = new Button(this, null, android.R.attr.borderlessButtonStyle);
-                btnDelete.setText("🗑️ Delete");
+                btnDelete.setText("Delete");
                 btnDelete.setTextColor(ContextCompat.getColor(this, R.color.fail_red));
                 btnDelete.setOnClickListener(v -> confirmDeleteUser(s));
 
@@ -1009,6 +1136,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
         dialogBinding.etAdminRegCode.setText(user.getUserCodeId());
         dialogBinding.etAdminRegName.setText(user.getName());
         dialogBinding.etAdminRegEmail.setText(user.getEmail());
+        dialogBinding.etAdminRegPhone.setText(user.getPhone());
+        dialogBinding.etAdminRegGender.setText(user.getGender());
 
         List<Department> depts = dbHelper.getAllDepartments();
         List<Course> allCourses = dbHelper.getAllCourses();
@@ -1198,6 +1327,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 user.setUserCodeId(userCode);
                 user.setName(name);
                 user.setEmail(email);
+                user.setPhone(valueOf(dialogBinding.etAdminRegPhone));
+                user.setGender(valueOrDefault(valueOf(dialogBinding.etAdminRegGender), "Not specified"));
 
                 String newRole = dialogBinding.rbAdminRegTeacher.isChecked() ? User.ROLE_TEACHER : User.ROLE_STUDENT;
                 user.setRole(newRole);
@@ -1313,5 +1444,13 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private String valueOf(com.google.android.material.textfield.TextInputEditText input) {
+        return input.getText() == null ? "" : input.getText().toString().trim();
+    }
+
+    private String valueOrDefault(String value, String fallback) {
+        return value.isEmpty() ? fallback : value;
     }
 }

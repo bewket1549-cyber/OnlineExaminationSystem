@@ -57,6 +57,13 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Teacher" />
+
+            <RadioButton
+                android:id="@+id/rbAdminRegAdmin"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Administrator" />
         </RadioGroup>
 
         <!-- User ID Code -->
@@ -104,6 +111,34 @@
                 android:inputType="textEmailAddress" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Phone number (optional)">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etAdminRegPhone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="phone" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Gender (optional)">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etAdminRegGender"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapWords" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <!-- Student Selection Layout -->
         <LinearLayout
             android:id="@+id/layoutStudentRegFields"
@@ -125,7 +160,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="4dp"
-                android:background="@drawable/bg_option_dark" />
+                android:background="@drawable/bg_option_default"
+                android:popupBackground="@color/surface_white"
+                android:dropDownVerticalOffset="4dp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -141,13 +178,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="4dp"
-                android:background="@drawable/bg_option_dark" />
+                android:background="@drawable/bg_option_default"
+                android:popupBackground="@color/surface_white"
+                android:dropDownVerticalOffset="4dp" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="ℹ️ Courses for this department &amp; year will be automatically assigned to the student."
+                android:text="Courses for this department and year are assigned automatically."
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>

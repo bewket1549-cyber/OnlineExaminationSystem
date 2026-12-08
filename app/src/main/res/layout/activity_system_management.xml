@@ -9,14 +9,14 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/background_light"
         app:elevation="2dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbarSystemMgmt"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="System Management Center"
+            app:title="@string/management_center"
             app:titleTextColor="@color/text_primary" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -24,7 +24,7 @@
         android:id="@+id/tabSystemMgmt"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/background_light"
         app:tabIndicatorColor="@color/primary"
         app:tabMode="scrollable"
         app:tabSelectedTextColor="@color/primary"
@@ -33,23 +33,47 @@
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="🏢 Departments" />
+            android:text="@string/departments" />
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="📚 Courses" />
+            android:text="@string/courses" />
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="👨‍🏫 Teachers" />
+            android:text="@string/teachers" />
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="👨‍🎓 Students" />
+            android:text="@string/students" />
+
+        <com.google.android.material.tabs.TabItem
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/admins" />
     </com.google.android.material.tabs.TabLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilMgmtSearch"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        android:hint="Search by name, ID, code, or email"
+        android:visibility="gone"
+        app:startIconDrawable="@android:drawable/ic_menu_search">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etMgmtSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionSearch"
+            android:inputType="text" />
+    </com.google.android.material.textfield.TextInputLayout>
 
     <!-- Top Action Bar for Add Entity -->
     <LinearLayout
@@ -65,7 +89,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Registered Departments"
-            android:textColor="#0F172A"
+            android:textColor="@color/text_primary"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -74,7 +98,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:backgroundTint="@color/primary"
-            android:text="➕ Add New"
+            android:text="@string/add_department"
             app:cornerRadius="10dp" />
     </LinearLayout>
 

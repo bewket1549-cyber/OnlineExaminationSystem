@@ -66,8 +66,9 @@ public class LoginActivity extends AppCompatActivity {
                 String email = setupBinding.etSetupAdminEmail.getText() != null ? setupBinding.etSetupAdminEmail.getText().toString().trim() : "";
                 String password = setupBinding.etSetupAdminPassword.getText() != null ? setupBinding.etSetupAdminPassword.getText().toString().trim() : "";
 
-                if (TextUtils.isEmpty(name) || TextUtils.isEmpty(email) || TextUtils.isEmpty(password)) {
-                    Toast.makeText(LoginActivity.this, "All fields are required.", Toast.LENGTH_SHORT).show();
+                if (TextUtils.isEmpty(name) || TextUtils.isEmpty(email) || TextUtils.isEmpty(password) ||
+                        password.length() < 4 || password.length() > 6) {
+                    Toast.makeText(LoginActivity.this, "All fields are required. Password must be 4 to 6 characters.", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
@@ -113,10 +114,18 @@ public class LoginActivity extends AppCompatActivity {
             selectedRole = User.ROLE_TEACHER;
         }
 
+        if (dbHelper.isAccountBlocked(email, null)) {
+            Toast.makeText(this, "This account is blocked. Contact the system administrator.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (password.length() < 4 || password.length() > 6) {
+            binding.tilPassword.setError("Password must be 4 to 6 characters");
+            return;
+        }
+
         User user = dbHelper.authenticateUser(email, password, selectedRole);
         if (user != null) {
-            // Force password change ONLY IF logging in with default password "123456" and user is first login
-            if (user.isFirstLogin() && "123456".equals(password)) {
+            if (user.isFirstLogin()) {
                 showForcePasswordChangeDialog(user);
             } else {
                 sessionManager.createLoginSession(user);
@@ -146,13 +155,13 @@ public class LoginActivity extends AppCompatActivity {
             updateBtn.setOnClickListener(v -> {
                 String newPassword = forceBinding.etForceNewPassword.getText() != null ? forceBinding.etForceNewPassword.getText().toString().trim() : "";
 
-                if (TextUtils.isEmpty(newPassword) || newPassword.length() < 4) {
-                    Toast.makeText(LoginActivity.this, "New password must be at least 4 characters.", Toast.LENGTH_SHORT).show();
+                if (TextUtils.isEmpty(newPassword) || newPassword.length() < 4 || newPassword.length() > 6) {
+                    Toast.makeText(LoginActivity.this, "New password must be 4 to 6 characters.", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
-                if ("123456".equals(newPassword)) {
-                    Toast.makeText(LoginActivity.this, "Please choose a password other than default 123456.", Toast.LENGTH_SHORT).show();
+                if (newPassword.equals(user.getPassword())) {
+                    Toast.makeText(LoginActivity.this, "Choose a password different from your temporary password.", Toast.LENGTH_SHORT).show();
                     return;
                 }
 

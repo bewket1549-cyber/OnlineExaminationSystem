@@ -15,11 +15,12 @@ import com.example.onlineexaminationsystem.model.User;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.security.SecureRandom;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "OnlineExamSystem.db";
-    private static final int DATABASE_VERSION = 10;
+    private static final int DATABASE_VERSION = 12;
 
     // Users Table
     private static final String TABLE_USERS = "users";
@@ -35,6 +36,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COLUMN_USER_GENDER = "gender";
     private static final String COLUMN_USER_ACADEMIC_YEAR = "academic_year";
     private static final String COLUMN_USER_FIRST_LOGIN = "is_first_login";
+    private static final String COLUMN_USER_BLOCKED = "is_blocked";
 
     // Departments Table
     private static final String TABLE_DEPTS = "departments";
@@ -95,6 +97,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COLUMN_RES_PASSED = "is_passed";
     private static final String COLUMN_RES_ANSWERS = "user_answers";
     private static final String COLUMN_RES_WARNINGS = "cheating_warnings";
+    private static final String COLUMN_RES_EARNED_MARKS = "earned_marks";
 
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -114,7 +117,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + COLUMN_USER_PHONE + " TEXT,"
                 + COLUMN_USER_GENDER + " TEXT,"
                 + COLUMN_USER_ACADEMIC_YEAR + " INTEGER,"
-                + COLUMN_USER_FIRST_LOGIN + " INTEGER" + ")";
+                + COLUMN_USER_FIRST_LOGIN + " INTEGER,"
+                + COLUMN_USER_BLOCKED + " INTEGER NOT NULL DEFAULT 0" + ")";
 
         String CREATE_DEPTS_TABLE = "CREATE TABLE " + TABLE_DEPTS + "("
                 + COLUMN_DEPT_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -169,7 +173,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + COLUMN_RES_DATE + " TEXT,"
                 + COLUMN_RES_PASSED + " INTEGER,"
                 + COLUMN_RES_ANSWERS + " TEXT,"
-                + COLUMN_RES_WARNINGS + " INTEGER" + ")";
+                + COLUMN_RES_WARNINGS + " INTEGER,"
+                + COLUMN_RES_EARNED_MARKS + " TEXT" + ")";
 
         db.execSQL(CREATE_USERS_TABLE);
         db.execSQL(CREATE_DEPTS_TABLE);
@@ -181,13 +186,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_RESULTS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_QUESTIONS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_EXAMS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_COURSES);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_DEPTS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_USERS);
-        onCreate(db);
+        if (oldVersion < 11) {
+            db.execSQL("ALTER TABLE " + TABLE_USERS + " ADD COLUMN " +
+                    COLUMN_USER_BLOCKED + " INTEGER NOT NULL DEFAULT 0");
+        }
+        if (oldVersion < 12) {
+            db.execSQL("ALTER TABLE " + TABLE_RESULTS + " ADD COLUMN " +
+                    COLUMN_RES_EARNED_MARKS + " TEXT");
+        }
     }
 
     // --- DEPARTMENT & COURSE CRUD ---
@@ -374,6 +380,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public boolean registerUser(User user) {
+        if (user == null || user.getPassword() == null ||
+                user.getPassword().length() < 4 || user.getPassword().length() > 6) return false;
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(COLUMN_USER_CODE_ID, user.getUserCodeId());
@@ -548,6 +556,22 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public boolean deleteUser(int userId) {
         SQLiteDatabase db = this.getWritableDatabase();
+        Cursor target = db.query(TABLE_USERS, new String[]{COLUMN_USER_ROLE, COLUMN_USER_BLOCKED},
+                COLUMN_USER_ID + "=?", new String[]{String.valueOf(userId)}, null, null, null);
+        if (target == null || !target.moveToFirst()) {
+            if (target != null) target.close();
+            return false;
+        }
+        boolean activeAdmin = User.ROLE_ADMIN.equalsIgnoreCase(target.getString(0)) && target.getInt(1) == 0;
+        target.close();
+        if (activeAdmin) {
+            Cursor admins = db.query(TABLE_USERS, new String[]{COLUMN_USER_ID},
+                    COLUMN_USER_ROLE + "=? AND " + COLUMN_USER_BLOCKED + "=0",
+                    new String[]{User.ROLE_ADMIN}, null, null, null);
+            int activeAdmins = admins == null ? 0 : admins.getCount();
+            if (admins != null) admins.close();
+            if (activeAdmins <= 1) return false;
+        }
         int rows = db.delete(TABLE_USERS, COLUMN_USER_ID + "=?", new String[]{String.valueOf(userId)});
         return rows > 0;
     }
@@ -581,7 +605,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public User authenticateUser(String email, String password, String role) {
         SQLiteDatabase db = this.getReadableDatabase();
-        String selection = COLUMN_USER_EMAIL + "=? AND " + COLUMN_USER_PASSWORD + "=?";
+        String selection = COLUMN_USER_EMAIL + "=? AND " + COLUMN_USER_PASSWORD + "=? AND " +
+                COLUMN_USER_BLOCKED + "=0";
         List<String> argsList = new ArrayList<>();
         argsList.add(email.trim().toLowerCase());
         argsList.add(password);
@@ -602,7 +627,24 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return null;
     }
 
+    public boolean isAccountBlocked(String email, String role) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        String selection = COLUMN_USER_EMAIL + "=? AND " + COLUMN_USER_BLOCKED + "=1";
+        List<String> args = new ArrayList<>();
+        args.add(email.trim().toLowerCase());
+        if (role != null && !role.isEmpty()) {
+            selection += " AND " + COLUMN_USER_ROLE + "=?";
+            args.add(role);
+        }
+        Cursor cursor = db.query(TABLE_USERS, new String[]{COLUMN_USER_ID}, selection,
+                args.toArray(new String[0]), null, null, null);
+        boolean blocked = cursor != null && cursor.moveToFirst();
+        if (cursor != null) cursor.close();
+        return blocked;
+    }
+
     public boolean updatePassword(int userId, String newPassword) {
+        if (newPassword == null || newPassword.length() < 4 || newPassword.length() > 6) return false;
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues v = new ContentValues();
         v.put(COLUMN_USER_PASSWORD, newPassword);
@@ -611,8 +653,43 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return count > 0;
     }
 
+    public String resetUserPassword(int userId) {
+        String alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+        SecureRandom random = new SecureRandom();
+        StringBuilder temporaryPassword = new StringBuilder(6);
+        for (int i = 0; i < 6; i++) {
+            temporaryPassword.append(alphabet.charAt(random.nextInt(alphabet.length())));
+        }
+
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_USER_PASSWORD, temporaryPassword.toString());
+        values.put(COLUMN_USER_FIRST_LOGIN, 1);
+        return db.update(TABLE_USERS, values, COLUMN_USER_ID + "=?",
+                new String[]{String.valueOf(userId)}) > 0 ? temporaryPassword.toString() : null;
+    }
+
+    public boolean setUserBlocked(int userId, boolean blocked) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        if (blocked) {
+            Cursor target = db.query(TABLE_USERS, new String[]{COLUMN_USER_ROLE}, COLUMN_USER_ID + "=?",
+                    new String[]{String.valueOf(userId)}, null, null, null);
+            boolean isAdmin = target != null && target.moveToFirst() &&
+                    User.ROLE_ADMIN.equalsIgnoreCase(target.getString(0));
+            if (target != null) target.close();
+            if (isAdmin) {
+                return false;
+            }
+        }
+
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_USER_BLOCKED, blocked ? 1 : 0);
+        return db.update(TABLE_USERS, values, COLUMN_USER_ID + "=?",
+                new String[]{String.valueOf(userId)}) > 0;
+    }
+
     private User extractUser(Cursor cursor) {
-        return new User(
+        User user = new User(
                 cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_USER_ID)),
                 cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_USER_CODE_ID)),
                 cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_USER_NAME)),
@@ -626,6 +703,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_USER_ACADEMIC_YEAR)),
                 cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_USER_FIRST_LOGIN)) == 1
         );
+        user.setBlocked(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_USER_BLOCKED)) == 1);
+        return user;
     }
 
     // --- EXAM CRUD ---
@@ -989,13 +1068,29 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         v.put(COLUMN_RES_PASSED, res.isPassed() ? 1 : 0);
         v.put(COLUMN_RES_ANSWERS, res.getUserAnswers());
         v.put(COLUMN_RES_WARNINGS, res.getCheatingWarnings());
+        v.put(COLUMN_RES_EARNED_MARKS, res.getEarnedMarks());
         return db.insert(TABLE_RESULTS, null, v);
+    }
+
+    public boolean updateExamResultGrade(ExamResult result) {
+        if (result == null || result.getId() <= 0) return false;
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_RES_SCORE, result.getScore());
+        values.put(COLUMN_RES_CORRECT, result.getCorrectCount());
+        values.put(COLUMN_RES_WRONG, result.getWrongCount());
+        values.put(COLUMN_RES_PASSED, result.isPassed() ? 1 : 0);
+        values.put(COLUMN_RES_EARNED_MARKS, result.getEarnedMarks());
+        return db.update(TABLE_RESULTS, values, COLUMN_RES_ID + "=?",
+                new String[]{String.valueOf(result.getId())}) > 0;
     }
 
     public List<ExamResult> getUserResults(int userId) {
         List<ExamResult> list = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
-        String query = "SELECT r.*, e.title as exam_title, u.name as user_name FROM " + TABLE_RESULTS + " r " +
+        String query = "SELECT r.*, e.title as exam_title, e." + COLUMN_EXAM_PASS_MARK +
+                " as exam_pass_mark, e." + COLUMN_EXAM_COURSE + " as exam_course, u.name as user_name, u." +
+                COLUMN_USER_CODE_ID + " as student_code FROM " + TABLE_RESULTS + " r " +
                 "JOIN " + TABLE_EXAMS + " e ON r.exam_id = e.id " +
                 "JOIN " + TABLE_USERS + " u ON r.user_id = u.id " +
                 "WHERE r.user_id=? ORDER BY r.id DESC";
@@ -1058,7 +1153,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public List<ExamResult> getAllResults() {
         List<ExamResult> list = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
-        String query = "SELECT r.*, e.title as exam_title, u.name as user_name FROM " + TABLE_RESULTS + " r " +
+        String query = "SELECT r.*, e.title as exam_title, e." + COLUMN_EXAM_PASS_MARK +
+                " as exam_pass_mark, e." + COLUMN_EXAM_COURSE + " as exam_course, u.name as user_name, u." +
+                COLUMN_USER_CODE_ID + " as student_code FROM " + TABLE_RESULTS + " r " +
                 "JOIN " + TABLE_EXAMS + " e ON r.exam_id = e.id " +
                 "JOIN " + TABLE_USERS + " u ON r.user_id = u.id " +
                 "ORDER BY r.id DESC";
@@ -1092,12 +1189,23 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         r.setTimeTakenSeconds(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_RES_TIME)));
         r.setTimestamp(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_DATE)));
         r.setPassed(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_RES_PASSED)) == 1);
+        int passMarkIndex = cursor.getColumnIndex("exam_pass_mark");
+        if (passMarkIndex != -1) {
+            r.setPassMarkPercent(cursor.getInt(passMarkIndex));
+        }
         r.setUserAnswers(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_ANSWERS)));
         if (cursor.getColumnIndex(COLUMN_RES_WARNINGS) != -1) {
             r.setCheatingWarnings(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_RES_WARNINGS)));
         }
+        if (cursor.getColumnIndex(COLUMN_RES_EARNED_MARKS) != -1) {
+            r.setEarnedMarks(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_RES_EARNED_MARKS)));
+        }
         r.setExamTitle(cursor.getString(cursor.getColumnIndexOrThrow("exam_title")));
         r.setUserName(cursor.getString(cursor.getColumnIndexOrThrow("user_name")));
+        int courseIndex = cursor.getColumnIndex("exam_course");
+        if (courseIndex != -1) r.setCourseName(cursor.getString(courseIndex));
+        int studentCodeIndex = cursor.getColumnIndex("student_code");
+        if (studentCodeIndex != -1) r.setStudentCode(cursor.getString(studentCodeIndex));
         return r;
     }
 }

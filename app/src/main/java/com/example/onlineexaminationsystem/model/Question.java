@@ -24,6 +24,7 @@ public class Question {
     // Runtime state when taking or reviewing exam
     private int selectedOption = -1;
     private String userTextAnswer = "";
+    private double earnedPoints = -1;
 
     public Question() {
         this.questionType = TYPE_MCQ;
@@ -188,6 +189,14 @@ public class Question {
         this.userTextAnswer = userTextAnswer;
     }
 
+    public double getEarnedPoints() {
+        return earnedPoints;
+    }
+
+    public void setEarnedPoints(double earnedPoints) {
+        this.earnedPoints = earnedPoints;
+    }
+
     public String getOptionText(int optionIndex) {
         switch (optionIndex) {
             case 0: return optionA;
@@ -235,7 +244,7 @@ public class Question {
             case TYPE_MCQ: return "Select the correct option from choices below:";
             case TYPE_TRUE_FALSE: return "Indicate whether the statement is True or False:";
             case TYPE_BLANK: return "Type the correct word(s) or number to fill in the blank:";
-            case TYPE_MATCHING: return "Match Column A with Column B and type the correct pairs (e.g. 1-B, 2-A):";
+            case TYPE_MATCHING: return "Choose one match for each item:";
             case TYPE_WORKOUT: return "Provide your detailed step-by-step solution or answer in the box below:";
             default: return "Answer the question below:";
         }

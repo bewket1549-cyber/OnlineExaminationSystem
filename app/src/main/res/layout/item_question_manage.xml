@@ -7,7 +7,7 @@
     android:layout_marginVertical="6dp"
     app:cardCornerRadius="14dp"
     app:cardElevation="1dp"
-    app:strokeColor="#CBD5E1"
+    app:strokeColor="@color/divider"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -39,11 +39,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:background="#FEF3C7"
+                android:background="@color/status_warning_bg"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"
                 android:text="Multiple Choice"
-                android:textColor="#D97706"
+                android:textColor="@color/warning_yellow"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -65,24 +65,26 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
-            <ImageButton
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEditQ"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
                 android:layout_marginEnd="4dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Edit Question"
-                android:src="@android:drawable/ic_menu_edit"
-                app:tint="@color/primary" />
+                android:minWidth="0dp"
+                android:text="Edit"
+                android:textColor="@color/primary"
+                android:textSize="12sp" />
 
-            <ImageButton
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDeleteQ"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Delete Question"
-                android:src="@android:drawable/ic_menu_delete"
-                app:tint="@color/fail_red" />
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:minWidth="0dp"
+                android:text="Delete"
+                android:textColor="@color/fail_red"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <TextView

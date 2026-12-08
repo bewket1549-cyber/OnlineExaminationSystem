@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class CreateExamActivity extends AppCompatActivity {
+    public static final String EXTRA_SELECTED_COURSE = "SELECTED_COURSE";
 
     private ActivityCreateExamBinding binding;
     private DatabaseHelper dbHelper;
@@ -66,9 +67,24 @@ public class CreateExamActivity extends AppCompatActivity {
 
         if (editExamId != -1) {
             existingExam = dbHelper.getExamById(editExamId);
-            if (existingExam != null) {
-                populateFieldsForEdit();
+            if (existingExam == null) {
+                Toast.makeText(this, "This exam could not be found.", Toast.LENGTH_LONG).show();
+                finish();
+                return;
             }
+            if (currentUser != null && currentUser.isAdmin()) {
+                binding.layoutCourseSelection.setVisibility(View.GONE);
+            }
+            if (currentUser != null && currentUser.isTeacher() &&
+                    (existingExam.getCreatedBy() != currentUser.getId() ||
+                            !isAssignedTeacherCourse(getIntent().getStringExtra(EXTRA_SELECTED_COURSE) != null
+                                    ? getIntent().getStringExtra(EXTRA_SELECTED_COURSE)
+                                    : existingExam.getCourse()))) {
+                Toast.makeText(this, "You can only edit your own exams for your assigned courses.", Toast.LENGTH_LONG).show();
+                finish();
+                return;
+            }
+            populateFieldsForEdit();
         }
 
         // Restrict exam duration editing to Admin only if students have taken exam
@@ -107,11 +123,14 @@ public class CreateExamActivity extends AppCompatActivity {
 
     private void populateFieldsForEdit() {
         binding.toolbarCreateExam.setTitle("Edit Exam");
+        binding.tvExamFormHeading.setText("Edit exam");
         binding.etCreateExamTitle.setText(existingExam.getTitle());
         binding.etCreateExamDuration.setText(String.valueOf(existingExam.getDurationMinutes()));
-        binding.etCreateExamPassMark.setText(String.valueOf(existingExam.getPassMarkPercent()));
+        binding.etCreateExamPassMark.setText(existingExam.getPassMarkPercent() > 0
+                ? String.valueOf(existingExam.getPassMarkPercent())
+                : "");
 
-        if (existingExam.getCourse() != null) {
+        if (binding.layoutCourseSelection.getVisibility() == View.VISIBLE && existingExam.getCourse() != null) {
             int pos = availableCourseList.indexOf(existingExam.getCourse());
             if (pos >= 0) binding.spinnerExamCourse.setSelection(pos);
         }
@@ -168,21 +187,33 @@ public class CreateExamActivity extends AppCompatActivity {
             binding.tilExamDuration.setError("Enter a valid duration");
             return;
         }
+        if (duration <= 0) {
+            binding.tilExamDuration.setError("Duration must be greater than zero");
+            return;
+        }
+        binding.tilExamDuration.setError(null);
         String examType = binding.rbOfficialType.isChecked() ? Exam.TYPE_OFFICIAL : Exam.TYPE_PRACTICE;
         boolean isPublished = binding.switchPublishPermission.isChecked();
         boolean showResultImmediately = binding.switchImmediateResult.isChecked();
 
         String course;
         String dept;
-        if (currentUser != null && currentUser.isTeacher()) {
-            List<String> teacherCourses = currentUser.getCourseList();
-            List<String> teacherDepartments = currentUser.getDepartmentList();
-            if (teacherCourses.isEmpty() || teacherDepartments.isEmpty()) {
-                Toast.makeText(this, "Your account must have an assigned department and course.", Toast.LENGTH_LONG).show();
+        if (editExamId != -1 && existingExam != null && currentUser != null && currentUser.isAdmin()) {
+            course = existingExam.getCourse();
+            dept = existingExam.getDepartment();
+        } else if (currentUser != null && currentUser.isTeacher()) {
+            String selectedCourse = editExamId != -1 && existingExam != null
+                    ? (getIntent().getStringExtra(EXTRA_SELECTED_COURSE) != null
+                    ? getIntent().getStringExtra(EXTRA_SELECTED_COURSE)
+                    : existingExam.getCourse())
+                    : getIntent().getStringExtra(EXTRA_SELECTED_COURSE);
+            Course courseObject = getAssignedTeacherCourse(selectedCourse);
+            if (courseObject == null) {
+                Toast.makeText(this, "Choose a valid course assigned to your account.", Toast.LENGTH_LONG).show();
                 return;
             }
-            course = TextUtils.join(", ", teacherCourses);
-            dept = TextUtils.join(", ", teacherDepartments);
+            course = courseObject.getTitle();
+            dept = courseObject.getDepartmentCode();
         } else {
             String selectedCourse = (binding.spinnerExamCourse.getSelectedItem() != null) ?
                     binding.spinnerExamCourse.getSelectedItem().toString() : "General Course";
@@ -225,5 +256,26 @@ public class CreateExamActivity extends AppCompatActivity {
                 Toast.makeText(this, "Failed to create exam", Toast.LENGTH_SHORT).show();
             }
         }
+    }
+
+    private boolean isAssignedTeacherCourse(String courseName) {
+        return getAssignedTeacherCourse(courseName) != null;
+    }
+
+    private Course getAssignedTeacherCourse(String courseName) {
+        if (currentUser == null || !currentUser.isTeacher() || TextUtils.isEmpty(courseName)) return null;
+        Course selectedCourse = dbHelper.getCourseByTitle(courseName.trim());
+        if (selectedCourse == null || TextUtils.isEmpty(selectedCourse.getDepartmentCode()) ||
+                !dbHelper.checkDepartmentMatch(selectedCourse.getDepartmentCode(), currentUser.getDepartment())) {
+            return null;
+        }
+
+        for (String assignedCourseName : currentUser.getCourseList()) {
+            Course assignedCourse = dbHelper.getCourseByTitle(assignedCourseName);
+            if (assignedCourse != null && assignedCourse.getId() == selectedCourse.getId()) {
+                return selectedCourse;
+            }
+        }
+        return null;
     }
 }

@@ -62,7 +62,8 @@
             android:id="@+id/etSetupAdminPassword"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="textPassword" />
+            android:inputType="textPassword"
+            android:maxLength="6" />
     </com.google.android.material.textfield.TextInputLayout>
 
 </LinearLayout>

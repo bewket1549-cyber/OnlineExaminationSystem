@@ -74,6 +74,8 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="4dp"
-        android:background="@drawable/bg_option_dark" />
+        android:background="@drawable/bg_option_default"
+        android:popupBackground="@color/surface_white"
+        android:dropDownVerticalOffset="4dp" />
 
 </LinearLayout>

@@ -14,14 +14,14 @@
         <com.google.android.material.appbar.AppBarLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/white"
+            android:background="@color/background_light"
             app:elevation="2dp">
 
             <com.google.android.material.appbar.MaterialToolbar
                 android:id="@+id/toolbarSettings"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                app:title="Settings &amp; Account"
+                app:title="@string/settings_title"
                 app:titleTextColor="@color/text_primary" />
         </com.google.android.material.appbar.AppBarLayout>
 
@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="2dp"
-                app:strokeColor="#CBD5E1"
+                app:strokeColor="@color/divider"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -105,13 +105,39 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="6dp"
+                android:text="@string/language_label"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spinnerLanguage"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_option_default"
+                android:popupBackground="@color/surface_white"
+                android:dropDownVerticalOffset="4dp" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchDarkMode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/dark_mode"
+                android:textColor="@color/text_primary" />
+
             <!-- Actions Section -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="8dp"
-                android:text="Account Management"
+                android:text="@string/account_management"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -121,7 +147,7 @@
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="1dp"
-                app:strokeColor="#CBD5E1"
+                app:strokeColor="@color/divider"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -145,7 +171,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="🔒 Change Password"
+                            android:text="@string/change_password"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp" />
                     </LinearLayout>
@@ -153,7 +179,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#E2E8F0" />
+                        android:background="@color/status_neutral_bg" />
 
                     <!-- Clear Exam History -->
                     <LinearLayout
@@ -171,7 +197,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="🗑️ Clear My Exam History"
+                            android:text="@string/clear_history"
                             android:textColor="@color/fail_red"
                             android:textSize="15sp" />
                     </LinearLayout>
@@ -185,7 +211,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="8dp"
-                android:text="About App"
+                android:text="@string/about_app"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -195,7 +221,7 @@
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="1dp"
-                app:strokeColor="#CBD5E1"
+                app:strokeColor="@color/divider"
                 app:strokeWidth="1dp">
 
                 <LinearLayout

@@ -23,6 +23,7 @@ public class ExamResultAdapter extends RecyclerView.Adapter<ExamResultAdapter.Re
     }
 
     private List<ExamResult> resultList = new ArrayList<>();
+    private List<ExamResult> allResults = new ArrayList<>();
     private final boolean showStudentName;
     private final OnResultClickListener listener;
 
@@ -37,7 +38,23 @@ public class ExamResultAdapter extends RecyclerView.Adapter<ExamResultAdapter.Re
     }
 
     public void setResults(List<ExamResult> results) {
-        this.resultList = results;
+        this.allResults = new ArrayList<>(results);
+        this.resultList = new ArrayList<>(results);
+        notifyDataSetChanged();
+    }
+
+    public void filter(String query) {
+        String normalized = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        resultList = new ArrayList<>();
+        for (ExamResult result : allResults) {
+            String searchable = ((result.getExamTitle() == null ? "" : result.getExamTitle()) + " " +
+                    (result.getUserName() == null ? "" : result.getUserName()) + " " +
+                    (result.getCourseName() == null ? "" : result.getCourseName()) + " " +
+                    (result.getStudentCode() == null ? "" : result.getStudentCode()) + " " +
+                    (result.getTimestamp() == null ? "" : result.getTimestamp()) + " " +
+                    String.format(Locale.ROOT, "%.0f", result.getScore())).toLowerCase(Locale.ROOT);
+            if (normalized.isEmpty() || searchable.contains(normalized)) resultList.add(result);
+        }
         notifyDataSetChanged();
     }
 
@@ -53,9 +70,16 @@ public class ExamResultAdapter extends RecyclerView.Adapter<ExamResultAdapter.Re
         ExamResult res = resultList.get(position);
         holder.tvTitle.setText(res.getExamTitle());
 
-        if (showStudentName && res.getUserName() != null) {
+        if (showStudentName) {
             holder.tvUser.setVisibility(View.VISIBLE);
-            holder.tvUser.setText("Student: " + res.getUserName());
+            holder.tvUser.setText(holder.itemView.getContext().getString(
+                    R.string.submission_student_identity,
+                    res.getUserName() == null || res.getUserName().trim().isEmpty()
+                            ? holder.itemView.getContext().getString(R.string.not_available)
+                            : res.getUserName(),
+                    res.getStudentCode() == null || res.getStudentCode().trim().isEmpty()
+                            ? holder.itemView.getContext().getString(R.string.not_available)
+                            : res.getStudentCode()));
         } else {
             holder.tvUser.setVisibility(View.GONE);
         }
@@ -70,7 +94,11 @@ public class ExamResultAdapter extends RecyclerView.Adapter<ExamResultAdapter.Re
         holder.tvDate.setText("Submitted at: " + (res.getTimestamp() != null ? res.getTimestamp() : "N/A"));
         holder.tvScore.setText(String.format(Locale.getDefault(), "%.0f%%", res.getScore()));
 
-        if (res.isPassed()) {
+        if (res.getPassMarkPercent() <= 0) {
+            holder.tvBadge.setText("N/A");
+            holder.tvBadge.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_tag));
+            holder.tvBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
+        } else if (res.isPassed()) {
             holder.tvBadge.setText("PASSED");
             holder.tvBadge.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_pass));
             holder.tvBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.pass_green));

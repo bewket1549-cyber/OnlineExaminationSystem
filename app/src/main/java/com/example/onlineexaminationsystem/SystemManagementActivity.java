@@ -1,7 +1,9 @@
 package com.example.onlineexaminationsystem;
 
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.AdapterView;
@@ -42,8 +44,9 @@ public class SystemManagementActivity extends AppCompatActivity {
     private CourseAdapter courseAdapter;
     private UserManagementAdapter teacherAdapter;
     private UserManagementAdapter studentAdapter;
+    private UserManagementAdapter adminAdapter;
 
-    private int currentTab = 0; // 0=Depts, 1=Courses, 2=Teachers, 3=Students
+    private int currentTab = 0; // Departments, courses, teachers, students, administrators
 
     private List<String> selectedTeacherDepts = new ArrayList<>();
     private List<String> selectedTeacherCourses = new ArrayList<>();
@@ -56,7 +59,7 @@ public class SystemManagementActivity extends AppCompatActivity {
 
         dbHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
-        currentUser = sessionManager.getUserDetails();
+        currentUser = sessionManager.getUserDetails(dbHelper);
 
         if (currentUser == null || !currentUser.isAdmin()) {
             Toast.makeText(this, "Admin access required.", Toast.LENGTH_SHORT).show();
@@ -69,9 +72,46 @@ public class SystemManagementActivity extends AppCompatActivity {
 
         setupAdapters();
         setupTabs();
+        binding.etMgmtSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                applyUserFilter();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+        adminAdapter = new UserManagementAdapter(new UserManagementAdapter.OnUserClickListener() {
+            @Override
+            public void onEdit(User user) {
+                showEditUserDialog(user);
+            }
+
+            @Override
+            public void onDelete(User user) {
+                confirmDeleteUser(user);
+            }
+
+            @Override
+            public void onResetPassword(User user) {
+                confirmResetPassword(user);
+            }
+
+            @Override
+            public void onToggleBlock(User user) {
+                confirmToggleBlock(user);
+            }
+        });
 
         binding.btnAddEntity.setOnClickListener(v -> onAddButtonClicked());
 
+        int initialTab = getIntent().getIntExtra("initial_tab", 0);
+        TabLayout.Tab tab = binding.tabSystemMgmt.getTabAt(Math.max(0, Math.min(initialTab, 4)));
+        if (tab != null) tab.select();
+        currentTab = tab == null ? 0 : tab.getPosition();
         loadCurrentTab();
     }
 
@@ -110,6 +150,16 @@ public class SystemManagementActivity extends AppCompatActivity {
             public void onDelete(User user) {
                 confirmDeleteUser(user);
             }
+
+            @Override
+            public void onResetPassword(User user) {
+                confirmResetPassword(user);
+            }
+
+            @Override
+            public void onToggleBlock(User user) {
+                confirmToggleBlock(user);
+            }
         });
 
         studentAdapter = new UserManagementAdapter(new UserManagementAdapter.OnUserClickListener() {
@@ -121,6 +171,16 @@ public class SystemManagementActivity extends AppCompatActivity {
             @Override
             public void onDelete(User user) {
                 confirmDeleteUser(user);
+            }
+
+            @Override
+            public void onResetPassword(User user) {
+                confirmResetPassword(user);
+            }
+
+            @Override
+            public void onToggleBlock(User user) {
+                confirmToggleBlock(user);
             }
         });
 
@@ -144,42 +204,119 @@ public class SystemManagementActivity extends AppCompatActivity {
     }
 
     private void loadCurrentTab() {
+        binding.tilMgmtSearch.setVisibility(currentTab == 4 ? View.GONE : View.VISIBLE);
+        binding.btnAddEntity.setVisibility(currentTab == 4 ? View.GONE : View.VISIBLE);
         if (currentTab == 0) {
-            binding.tvTabHeaderTitle.setText("Registered Departments");
-            binding.btnAddEntity.setText("➕ Add Department");
+            binding.tvTabHeaderTitle.setText(R.string.registered_departments);
+            binding.btnAddEntity.setText(R.string.add_department);
             binding.rvMgmtItems.setAdapter(deptAdapter);
 
             List<Department> depts = dbHelper.getAllDepartments();
             deptAdapter.setDepartments(depts);
-            binding.tvMgmtEmpty.setVisibility(depts.isEmpty() ? View.VISIBLE : View.GONE);
+            deptAdapter.filter(searchText());
+            binding.tvMgmtEmpty.setVisibility(deptAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
 
         } else if (currentTab == 1) {
-            binding.tvTabHeaderTitle.setText("Registered Courses");
-            binding.btnAddEntity.setText("➕ Add Course");
+            binding.tvTabHeaderTitle.setText(R.string.registered_courses);
+            binding.btnAddEntity.setText(R.string.add_course);
             binding.rvMgmtItems.setAdapter(courseAdapter);
 
             List<Course> courses = dbHelper.getAllCourses();
             courseAdapter.setCourses(courses, dbHelper.getAllDepartments());
-            binding.tvMgmtEmpty.setVisibility(courses.isEmpty() ? View.VISIBLE : View.GONE);
+            courseAdapter.filter(searchText());
+            binding.tvMgmtEmpty.setVisibility(courseAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
 
         } else if (currentTab == 2) {
-            binding.tvTabHeaderTitle.setText("Registered Teachers");
-            binding.btnAddEntity.setText("➕ Register Teacher");
+            binding.tvTabHeaderTitle.setText(R.string.registered_teachers);
+            binding.btnAddEntity.setText(R.string.register_teacher);
             binding.rvMgmtItems.setAdapter(teacherAdapter);
 
             List<User> teachers = dbHelper.getUsersByRole(User.ROLE_TEACHER);
             teacherAdapter.setUsers(teachers);
-            binding.tvMgmtEmpty.setVisibility(teachers.isEmpty() ? View.VISIBLE : View.GONE);
+            applyUserFilter();
 
-        } else {
-            binding.tvTabHeaderTitle.setText("Registered Students");
-            binding.btnAddEntity.setText("➕ Register Student");
+        } else if (currentTab == 3) {
+            binding.tvTabHeaderTitle.setText(R.string.registered_students);
+            binding.btnAddEntity.setText(R.string.register_student);
             binding.rvMgmtItems.setAdapter(studentAdapter);
 
             List<User> students = dbHelper.getUsersByRole(User.ROLE_STUDENT);
             studentAdapter.setUsers(students);
-            binding.tvMgmtEmpty.setVisibility(students.isEmpty() ? View.VISIBLE : View.GONE);
+            applyUserFilter();
+        } else {
+            binding.tvTabHeaderTitle.setText(R.string.registered_admins);
+            binding.btnAddEntity.setText(R.string.register_admin);
+            binding.rvMgmtItems.setAdapter(adminAdapter);
+
+            List<User> admins = dbHelper.getUsersByRole(User.ROLE_ADMIN);
+            adminAdapter.setUsers(admins);
+            binding.tvMgmtEmpty.setVisibility(admins.isEmpty() ? View.VISIBLE : View.GONE);
         }
+    }
+
+    private String searchText() {
+        return binding.etMgmtSearch.getText() == null ? "" : binding.etMgmtSearch.getText().toString();
+    }
+
+    private void applyUserFilter() {
+        String query = searchText();
+        if (currentTab == 2) {
+            teacherAdapter.filter(query);
+            binding.tvMgmtEmpty.setVisibility(teacherAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+        } else if (currentTab == 3) {
+            studentAdapter.filter(query);
+            binding.tvMgmtEmpty.setVisibility(studentAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+        } else if (currentTab == 0) {
+            deptAdapter.filter(query);
+            binding.tvMgmtEmpty.setVisibility(deptAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+        } else if (currentTab == 1) {
+            courseAdapter.filter(query);
+            binding.tvMgmtEmpty.setVisibility(courseAdapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void confirmResetPassword(User user) {
+        new AlertDialog.Builder(this)
+                .setTitle("Reset password")
+                .setMessage("Generate a one-time temporary password for " + user.getName() +
+                        "? They will be asked to change it at next login.")
+                .setPositiveButton("Reset", (dialog, which) -> {
+                    String temporaryPassword = dbHelper.resetUserPassword(user.getId());
+                    if (temporaryPassword != null) {
+                        new AlertDialog.Builder(this)
+                                .setTitle("Temporary password")
+                                .setMessage("Share this password securely with the user. It can only be used until they change it:\n\n" +
+                                        temporaryPassword)
+                                .setPositiveButton("Done", null)
+                                .show();
+                        loadCurrentTab();
+                    } else {
+                        Toast.makeText(this, "Could not reset the password.", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmToggleBlock(User user) {
+        if (user.getId() == currentUser.getId()) {
+            Toast.makeText(this, "You cannot block your own account.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        boolean block = !user.isBlocked();
+        new AlertDialog.Builder(this)
+                .setTitle(block ? "Block account" : "Unblock account")
+                .setMessage((block ? "Block " : "Restore access for ") + user.getName() + "?")
+                .setPositiveButton(block ? "Block" : "Unblock", (dialog, which) -> {
+                    if (dbHelper.setUserBlocked(user.getId(), block)) {
+                        Toast.makeText(this, block ? "Account blocked." : "Account unblocked.", Toast.LENGTH_SHORT).show();
+                        loadCurrentTab();
+                    } else {
+                        Toast.makeText(this, "At least one administrator account must remain active.", Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void onAddButtonClicked() {
@@ -189,7 +326,7 @@ public class SystemManagementActivity extends AppCompatActivity {
             showAddCourseDialog();
         } else if (currentTab == 2) {
             showAddUserDialog(User.ROLE_TEACHER);
-        } else {
+        } else if (currentTab == 3) {
             showAddUserDialog(User.ROLE_STUDENT);
         }
     }
@@ -465,8 +602,12 @@ public class SystemManagementActivity extends AppCompatActivity {
     }
 
     private void showAddUserDialog(String initialRole) {
+        if (User.ROLE_ADMIN.equalsIgnoreCase(initialRole)) {
+            Toast.makeText(this, "Only the initial system administrator can be created.", Toast.LENGTH_LONG).show();
+            return;
+        }
         List<Department> depts = dbHelper.getAllDepartments();
-        if (depts.isEmpty()) {
+        if (depts.isEmpty() && !User.ROLE_ADMIN.equalsIgnoreCase(initialRole)) {
             Toast.makeText(this, "Please create at least one Department first.", Toast.LENGTH_LONG).show();
             return;
         }
@@ -475,6 +616,7 @@ public class SystemManagementActivity extends AppCompatActivity {
         selectedTeacherCourses.clear();
 
         DialogRegisterUserBinding dialogBinding = DialogRegisterUserBinding.inflate(LayoutInflater.from(this));
+        dialogBinding.rbAdminRegAdmin.setVisibility(View.GONE);
 
         ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, R.layout.item_spinner, depts);
         deptAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
@@ -551,7 +693,11 @@ public class SystemManagementActivity extends AppCompatActivity {
                     .show();
         });
 
-        if (User.ROLE_TEACHER.equalsIgnoreCase(initialRole)) {
+        if (User.ROLE_ADMIN.equalsIgnoreCase(initialRole)) {
+            dialogBinding.rbAdminRegAdmin.setChecked(true);
+            dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
+            dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
+        } else if (User.ROLE_TEACHER.equalsIgnoreCase(initialRole)) {
             dialogBinding.rbAdminRegTeacher.setChecked(true);
             dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
             dialogBinding.layoutTeacherRegFields.setVisibility(View.VISIBLE);
@@ -565,14 +711,18 @@ public class SystemManagementActivity extends AppCompatActivity {
             if (checkedId == R.id.rbAdminRegStudent) {
                 dialogBinding.layoutStudentRegFields.setVisibility(View.VISIBLE);
                 dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
-            } else {
+            } else if (checkedId == R.id.rbAdminRegTeacher) {
                 dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
                 dialogBinding.layoutTeacherRegFields.setVisibility(View.VISIBLE);
+            } else {
+                dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
+                dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
             }
         });
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Register New " + (User.ROLE_TEACHER.equalsIgnoreCase(initialRole) ? "Teacher" : "Student"))
+                .setTitle("Register New " + (User.ROLE_ADMIN.equalsIgnoreCase(initialRole)
+                        ? "Administrator" : User.ROLE_TEACHER.equalsIgnoreCase(initialRole) ? "Teacher" : "Student"))
                 .setView(dialogBinding.getRoot())
                 .setPositiveButton("Register", null)
                 .setNegativeButton("Cancel", null)
@@ -610,14 +760,25 @@ public class SystemManagementActivity extends AppCompatActivity {
                 if (User.ROLE_TEACHER.equalsIgnoreCase(role)) {
                     deptStr = selectedTeacherDepts.isEmpty() ? "General" : TextUtils.join(", ", selectedTeacherDepts);
                     courseStr = selectedTeacherCourses.isEmpty() ? "All" : TextUtils.join(", ", selectedTeacherCourses);
-                } else {
+                } else if (User.ROLE_STUDENT.equalsIgnoreCase(role)) {
                     Department selectedDept = (Department) dialogBinding.spinnerRegDept.getSelectedItem();
-                    deptStr = selectedDept != null ? selectedDept.getName() : "";
+                    if (selectedDept == null) {
+                        Toast.makeText(this, "Select a department.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    deptStr = selectedDept != null ? selectedDept.getCode() : "";
                     selectedYear = dialogBinding.spinnerRegYear.getSelectedItemPosition() + 1;
-                    courseStr = "Department Courses";
+                    List<Course> autoCourses = dbHelper.getCoursesByDeptAndYear(deptStr, selectedYear);
+                    List<String> courseNames = new ArrayList<>();
+                    for (Course course : autoCourses) courseNames.add(course.getTitle());
+                    courseStr = TextUtils.join(", ", courseNames);
+                } else {
+                    deptStr = "ADMIN";
+                    courseStr = "ADMIN";
                 }
 
-                User newUser = new User(userCode, name, email, "123456", role, deptStr, courseStr, "", "Male", selectedYear);
+                User newUser = new User(userCode, name, email, "123456", role, deptStr, courseStr,
+                        valueOf(dialogBinding.etAdminRegPhone), valueOrDefault(valueOf(dialogBinding.etAdminRegGender), "Not specified"), selectedYear);
 
                 if (dbHelper.registerUser(newUser)) {
                     Toast.makeText(this, "Registered successfully! Default password: 123456", Toast.LENGTH_LONG).show();
@@ -632,10 +793,13 @@ public class SystemManagementActivity extends AppCompatActivity {
 
     private void showEditUserDialog(User user) {
         DialogRegisterUserBinding dialogBinding = DialogRegisterUserBinding.inflate(LayoutInflater.from(this));
+        if (!user.isAdmin()) dialogBinding.rbAdminRegAdmin.setVisibility(View.GONE);
 
         dialogBinding.etAdminRegCode.setText(user.getUserCodeId());
         dialogBinding.etAdminRegName.setText(user.getName());
         dialogBinding.etAdminRegEmail.setText(user.getEmail());
+        dialogBinding.etAdminRegPhone.setText(user.getPhone());
+        dialogBinding.etAdminRegGender.setText(user.getGender());
 
         List<Department> depts = dbHelper.getAllDepartments();
         List<Course> allCourses = dbHelper.getAllCourses();
@@ -688,9 +852,12 @@ public class SystemManagementActivity extends AppCompatActivity {
             if (checkedId == R.id.rbAdminRegStudent) {
                 dialogBinding.layoutStudentRegFields.setVisibility(View.VISIBLE);
                 dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
-            } else {
+            } else if (checkedId == R.id.rbAdminRegTeacher) {
                 dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
                 dialogBinding.layoutTeacherRegFields.setVisibility(View.VISIBLE);
+            } else {
+                dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
+                dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
             }
         });
 
@@ -761,7 +928,11 @@ public class SystemManagementActivity extends AppCompatActivity {
                     .show();
         });
 
-        if (user.isTeacher()) {
+        if (user.isAdmin()) {
+            dialogBinding.rbAdminRegAdmin.setChecked(true);
+            dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
+            dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
+        } else if (user.isTeacher()) {
             dialogBinding.rbAdminRegTeacher.setChecked(true);
             dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
             dialogBinding.layoutTeacherRegFields.setVisibility(View.VISIBLE);
@@ -795,8 +966,11 @@ public class SystemManagementActivity extends AppCompatActivity {
                 user.setUserCodeId(userCode);
                 user.setName(name);
                 user.setEmail(email);
+                user.setPhone(valueOf(dialogBinding.etAdminRegPhone));
+                user.setGender(valueOrDefault(valueOf(dialogBinding.etAdminRegGender), "Not specified"));
 
-                String newRole = dialogBinding.rbAdminRegTeacher.isChecked() ? User.ROLE_TEACHER : User.ROLE_STUDENT;
+                String newRole = dialogBinding.rbAdminRegAdmin.isChecked() ? User.ROLE_ADMIN
+                        : dialogBinding.rbAdminRegTeacher.isChecked() ? User.ROLE_TEACHER : User.ROLE_STUDENT;
                 user.setRole(newRole);
 
                 if (User.ROLE_STUDENT.equalsIgnoreCase(newRole)) {
@@ -813,7 +987,7 @@ public class SystemManagementActivity extends AppCompatActivity {
                         }
                         user.setCourse(TextUtils.join(", ", courseNames));
                     }
-                } else {
+                } else if (User.ROLE_TEACHER.equalsIgnoreCase(newRole)) {
                     user.setDepartment(editTeacherDepts.isEmpty() ? "General" : TextUtils.join(", ", editTeacherDepts));
                     user.setCourse(editTeacherCourses.isEmpty() ? "All" : TextUtils.join(", ", editTeacherCourses));
                 }
@@ -830,18 +1004,34 @@ public class SystemManagementActivity extends AppCompatActivity {
     }
 
     private void confirmDeleteUser(User user) {
+        if (user.getId() == currentUser.getId()) {
+            Toast.makeText(this, "You cannot delete your own account.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         new AlertDialog.Builder(this)
                 .setTitle("Delete User")
-                .setMessage("Are you sure you want to delete user '" + user.getName() + "'?")
+                .setMessage("Permanently delete '" + user.getName() + "'? Their account will no longer be able to sign in. " +
+                        "Historical submissions remain stored but will no longer be linked to a visible user. " +
+                        "You cannot delete your own account or the last active administrator.")
                 .setPositiveButton("Delete", (dialog, which) -> {
                     if (dbHelper.deleteUser(user.getId())) {
                         Toast.makeText(this, "User deleted", Toast.LENGTH_SHORT).show();
                         loadCurrentTab();
                     } else {
-                        Toast.makeText(this, "Failed to delete user", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, user.isAdmin()
+                                ? "Cannot delete the last active administrator."
+                                : "Could not delete this user.", Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private String valueOf(com.google.android.material.textfield.TextInputEditText input) {
+        return input.getText() == null ? "" : input.getText().toString().trim();
+    }
+
+    private String valueOrDefault(String value, String fallback) {
+        return value.isEmpty() ? fallback : value;
     }
 }

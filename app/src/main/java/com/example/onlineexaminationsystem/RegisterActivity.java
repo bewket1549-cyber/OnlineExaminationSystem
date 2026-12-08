@@ -113,8 +113,8 @@ public class RegisterActivity extends AppCompatActivity {
         if (TextUtils.isEmpty(password)) {
             binding.tilRegPassword.setError("Password is required");
             return;
-        } else if (password.length() < 4) {
-            binding.tilRegPassword.setError("Password must be at least 4 characters");
+        } else if (password.length() < 4 || password.length() > 6) {
+            binding.tilRegPassword.setError("Password must be 4 to 6 characters");
             return;
         } else {
             binding.tilRegPassword.setError(null);

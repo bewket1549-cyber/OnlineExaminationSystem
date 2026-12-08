@@ -3,7 +3,6 @@ package com.example.onlineexaminationsystem.adapter;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -23,6 +22,7 @@ public class DepartmentAdapter extends RecyclerView.Adapter<DepartmentAdapter.De
     }
 
     private List<Department> deptList = new ArrayList<>();
+    private List<Department> allDepartments = new ArrayList<>();
     private final OnDeptClickListener listener;
 
     public DepartmentAdapter(OnDeptClickListener listener) {
@@ -30,7 +30,18 @@ public class DepartmentAdapter extends RecyclerView.Adapter<DepartmentAdapter.De
     }
 
     public void setDepartments(List<Department> departments) {
-        this.deptList = departments;
+        this.allDepartments = new ArrayList<>(departments);
+        this.deptList = new ArrayList<>(departments);
+        notifyDataSetChanged();
+    }
+
+    public void filter(String query) {
+        String normalized = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+        deptList = new ArrayList<>();
+        for (Department department : allDepartments) {
+            String searchable = (department.getName() + " " + department.getCode()).toLowerCase(java.util.Locale.ROOT);
+            if (normalized.isEmpty() || searchable.contains(normalized)) deptList.add(department);
+        }
         notifyDataSetChanged();
     }
 
@@ -63,7 +74,7 @@ public class DepartmentAdapter extends RecyclerView.Adapter<DepartmentAdapter.De
 
     static class DeptViewHolder extends RecyclerView.ViewHolder {
         TextView tvName, tvDetails;
-        ImageButton btnEdit, btnDelete;
+        com.google.android.material.button.MaterialButton btnEdit, btnDelete;
 
         public DeptViewHolder(@NonNull View itemView) {
             super(itemView);

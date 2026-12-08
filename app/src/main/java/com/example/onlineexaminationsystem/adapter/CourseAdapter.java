@@ -3,7 +3,6 @@ package com.example.onlineexaminationsystem.adapter;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -24,6 +23,7 @@ public class CourseAdapter extends RecyclerView.Adapter<CourseAdapter.CourseView
     }
 
     private List<Course> courseList = new ArrayList<>();
+    private List<Course> allCourses = new ArrayList<>();
     private final OnCourseClickListener listener;
 
     public CourseAdapter(OnCourseClickListener listener) {
@@ -31,12 +31,23 @@ public class CourseAdapter extends RecyclerView.Adapter<CourseAdapter.CourseView
     }
 
     public void setCourses(List<Course> courses) {
-        this.courseList = courses;
+        this.allCourses = new ArrayList<>(courses);
+        this.courseList = new ArrayList<>(courses);
         notifyDataSetChanged();
     }
 
     public void setCourses(List<Course> courses, List<Department> departments) {
-        this.courseList = courses;
+        setCourses(courses);
+    }
+
+    public void filter(String query) {
+        String normalized = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+        courseList = new ArrayList<>();
+        for (Course course : allCourses) {
+            String searchable = (course.getTitle() + " " + course.getCode() + " " +
+                    course.getDepartmentCode() + " " + course.getAcademicYear()).toLowerCase(java.util.Locale.ROOT);
+            if (normalized.isEmpty() || searchable.contains(normalized)) courseList.add(course);
+        }
         notifyDataSetChanged();
     }
 
@@ -69,7 +80,7 @@ public class CourseAdapter extends RecyclerView.Adapter<CourseAdapter.CourseView
 
     static class CourseViewHolder extends RecyclerView.ViewHolder {
         TextView tvTitle, tvDetails;
-        ImageButton btnEdit, btnDelete;
+        com.google.android.material.button.MaterialButton btnEdit, btnDelete;
 
         public CourseViewHolder(@NonNull View itemView) {
             super(itemView);

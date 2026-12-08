@@ -10,7 +10,7 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/background_light"
         app:elevation="2dp">
 
         <LinearLayout
@@ -47,7 +47,7 @@
                     android:id="@+id/tvTimerText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="⏱️ 10:00"
+                    android:text="10:00"
                     android:textColor="@color/primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -62,7 +62,7 @@
             android:max="100"
             android:progress="20"
             app:indicatorColor="@color/primary"
-            app:trackColor="#E2E8F0" />
+            app:trackColor="@color/status_neutral_bg" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView
@@ -98,11 +98,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:background="#FEF3C7"
+                    android:background="@color/status_warning_bg"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp"
                     android:text="Multiple Choice"
-                    android:textColor="#D97706"
+                    android:textColor="@color/warning_yellow"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -118,7 +118,7 @@
                     android:background="@drawable/bg_badge_pass"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp"
-                    android:text="⭐ 2 Marks"
+                    android:text="2 Marks"
                     android:textColor="@color/pass_green"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -129,10 +129,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                app:cardBackgroundColor="@color/white"
+                app:cardBackgroundColor="@color/surface_white"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="3dp"
-                app:strokeColor="#CBD5E1"
+                app:strokeColor="@color/divider"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -146,7 +146,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Question text..."
-                        android:textColor="#0F172A"
+                        android:textColor="@color/text_primary"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -156,29 +156,56 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:background="#F8FAFC"
+                        android:background="@color/background_light"
                         android:orientation="vertical"
                         android:padding="12dp"
                         android:visibility="gone">
 
-                        <TextView
-                            android:id="@+id/tvMatchingColAText"
+                        <LinearLayout
+                            android:id="@+id/layoutStudentColumnB"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Column A: ..."
-                            android:textColor="#0F172A"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/tvMatchingColBText"
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/matching_student_column_b"
+                                android:textColor="@color/text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvMatchingColBText"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:textColor="@color/text_primary"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layoutStudentColumnA"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="Column B: ..."
-                            android:textColor="#0F172A"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                            android:layout_marginTop="12dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/matching_student_column_a"
+                                android:textColor="@color/text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <LinearLayout
+                                android:id="@+id/layoutStudentMatchingAnswers"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:orientation="vertical" />
+                        </LinearLayout>
                     </LinearLayout>
 
                 </LinearLayout>
@@ -191,7 +218,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:layout_marginBottom="10dp"
-                android:background="#EFF6FF"
+                android:background="@color/status_info_bg"
                 android:padding="10dp"
                 android:text="Select the correct option from choices below:"
                 android:textColor="@color/primary"
@@ -222,7 +249,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="A) Option A"
-                        android:textColor="#0F172A"
+                        android:textColor="@color/text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -244,7 +271,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="B) Option B"
-                        android:textColor="#0F172A"
+                        android:textColor="@color/text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -266,7 +293,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="C) Option C"
-                        android:textColor="#0F172A"
+                        android:textColor="@color/text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -288,7 +315,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="D) Option D"
-                        android:textColor="#0F172A"
+                        android:textColor="@color/text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -311,7 +338,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="E) Option E"
-                        android:textColor="#0F172A"
+                        android:textColor="@color/text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -332,7 +359,7 @@
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine"
                     android:minLines="3"
-                    android:textColor="#0F172A"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -343,7 +370,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/background_light"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="16dp">

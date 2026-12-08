@@ -3,7 +3,6 @@ package com.example.onlineexaminationsystem.adapter;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -74,7 +73,7 @@ public class ManageQuestionAdapter extends RecyclerView.Adapter<ManageQuestionAd
 
     static class QuestionViewHolder extends RecyclerView.ViewHolder {
         TextView tvNum, tvTypeBadge, tvPointsBadge, tvText, tvCorrectOpt;
-        ImageButton btnEdit, btnDelete;
+        com.google.android.material.button.MaterialButton btnEdit, btnDelete;
 
         public QuestionViewHolder(@NonNull View itemView) {
             super(itemView);

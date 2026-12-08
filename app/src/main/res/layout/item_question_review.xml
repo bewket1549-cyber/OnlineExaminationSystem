@@ -5,9 +5,10 @@
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="16dp"
     android:layout_marginVertical="8dp"
+    app:cardBackgroundColor="@color/surface_white"
     app:cardCornerRadius="16dp"
     app:cardElevation="2dp"
-    app:strokeColor="#CBD5E1"
+    app:strokeColor="@color/divider"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -40,11 +41,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:background="#FEF3C7"
+                android:background="@color/status_warning_bg"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
                 android:text="Multiple Choice"
-                android:textColor="#D97706"
+                android:textColor="@color/warning_yellow"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -72,7 +73,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="Question text..."
-            android:textColor="#0F172A"
+            android:textColor="@color/text_primary"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -92,7 +93,7 @@
                 android:background="@drawable/bg_option_default"
                 android:padding="12dp"
                 android:text="A) Option A"
-                android:textColor="#0F172A"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -104,7 +105,7 @@
                 android:background="@drawable/bg_option_default"
                 android:padding="12dp"
                 android:text="B) Option B"
-                android:textColor="#0F172A"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -116,7 +117,7 @@
                 android:background="@drawable/bg_option_default"
                 android:padding="12dp"
                 android:text="C) Option C"
-                android:textColor="#0F172A"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -127,7 +128,7 @@
                 android:background="@drawable/bg_option_default"
                 android:padding="12dp"
                 android:text="D) Option D"
-                android:textColor="#0F172A"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -148,7 +149,7 @@
                 android:background="@drawable/bg_option_default"
                 android:padding="12dp"
                 android:text="Student Answer: ..."
-                android:textColor="#0F172A"
+                android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -163,6 +164,24 @@
                 android:textColor="@color/pass_green"
                 android:textSize="14sp"
                 android:textStyle="bold" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilAwardedMarks"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="120dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginTop="8dp"
+                android:hint="Marks">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etAwardedMarks"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="numberDecimal"
+                    android:imeOptions="actionDone"
+                    android:singleLine="true" />
+            </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
         <!-- Explanation -->
@@ -171,7 +190,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:background="#F1F5F9"
+            android:background="@color/background_light"
             android:orientation="vertical"
             android:padding="12dp">
 

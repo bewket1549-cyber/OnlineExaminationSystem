@@ -28,6 +28,8 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
     }
 
     private List<Exam> examList = new ArrayList<>();
+    private List<Exam> allExams = new ArrayList<>();
+    private String currentFilter = "";
     private final OnExamClickListener listener;
     private final boolean isAdminOrTeacher;
     private final DatabaseHelper dbHelper;
@@ -41,8 +43,31 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
     }
 
     public void setExams(List<Exam> exams) {
-        this.examList = exams;
+        this.allExams = new ArrayList<>(exams);
+        applyFilter();
+    }
+
+    public void filter(String query) {
+        currentFilter = query != null ? query.trim().toLowerCase(java.util.Locale.ROOT) : "";
+        applyFilter();
+    }
+
+    private void applyFilter() {
+        examList = new ArrayList<>();
+        for (Exam exam : allExams) {
+            if (currentFilter.isEmpty() ||
+                    contains(exam.getTitle(), currentFilter) ||
+                    contains(exam.getSubject(), currentFilter) ||
+                    contains(exam.getCourse(), currentFilter) ||
+                    contains(exam.getExamType(), currentFilter)) {
+                examList.add(exam);
+            }
+        }
         notifyDataSetChanged();
+    }
+
+    private boolean contains(String value, String query) {
+        return value != null && value.toLowerCase(java.util.Locale.ROOT).contains(query);
     }
 
     @NonNull
@@ -57,7 +82,7 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
         Exam exam = examList.get(position);
         holder.tvTitle.setText(exam.getTitle());
         holder.tvSubject.setText(exam.getSubject());
-        holder.tvDuration.setText("⏱️ " + exam.getFormattedDuration());
+        holder.tvDuration.setText(exam.getFormattedDuration());
         holder.tvQuestions.setText(exam.getQuestionCount() + " Questions");
         holder.tvPassMark.setText(exam.getPassMarkPercent() > 0
                 ? "Pass: " + exam.getPassMarkPercent() + "%"
@@ -82,11 +107,11 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
             holder.tvParticipationStatus.setVisibility(View.VISIBLE);
 
             if (hasBeenTakenByStudents) {
-                holder.tvParticipationStatus.setText("🟢 Taken / In Progress");
+                holder.tvParticipationStatus.setText("Taken / In Progress");
                 holder.tvParticipationStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_pass));
                 holder.tvParticipationStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.pass_green));
             } else {
-                holder.tvParticipationStatus.setText("⚪ Not Started Yet");
+                holder.tvParticipationStatus.setText("Not Started Yet");
                 holder.tvParticipationStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_tag));
                 holder.tvParticipationStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
             }

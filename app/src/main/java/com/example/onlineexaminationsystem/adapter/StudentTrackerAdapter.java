@@ -12,15 +12,19 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.onlineexaminationsystem.R;
 import com.example.onlineexaminationsystem.database.DatabaseHelper;
 import com.example.onlineexaminationsystem.model.User;
+import com.example.onlineexaminationsystem.model.ExamResult;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class StudentTrackerAdapter extends RecyclerView.Adapter<StudentTrackerAdapter.TrackerViewHolder> {
 
     private List<User> studentList = new ArrayList<>();
+    private List<User> allStudents = new ArrayList<>();
     private final DatabaseHelper dbHelper;
     private final User currentUser;
+    private List<ExamResult> studentResults = new ArrayList<>();
 
     public StudentTrackerAdapter(DatabaseHelper dbHelper, User currentUser) {
         this.dbHelper = dbHelper;
@@ -28,7 +32,25 @@ public class StudentTrackerAdapter extends RecyclerView.Adapter<StudentTrackerAd
     }
 
     public void setStudents(List<User> students) {
-        this.studentList = students;
+        allStudents = new ArrayList<>(students);
+        studentList = new ArrayList<>(students);
+        if (dbHelper != null) {
+            studentResults = currentUser != null && currentUser.isTeacher()
+                    ? dbHelper.getResultsForTeacherStrict(currentUser) : dbHelper.getAllResults();
+        } else {
+            studentResults = new ArrayList<>();
+        }
+        notifyDataSetChanged();
+    }
+
+    public void filter(String query) {
+        String normalized = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        studentList = new ArrayList<>();
+        for (User student : allStudents) {
+            String searchable = ((student.getUserCodeId() == null ? "" : student.getUserCodeId()) + " " +
+                    (student.getName() == null ? "" : student.getName())).toLowerCase(Locale.ROOT);
+            if (normalized.isEmpty() || searchable.contains(normalized)) studentList.add(student);
+        }
         notifyDataSetChanged();
     }
 
@@ -44,24 +66,36 @@ public class StudentTrackerAdapter extends RecyclerView.Adapter<StudentTrackerAd
         User student = studentList.get(position);
         holder.tvName.setText(student.getName());
         holder.tvDetails.setText("ID: " + (student.getUserCodeId() != null ? student.getUserCodeId() : "N/A") +
-                " | Dept: " + (student.getDepartment() != null ? student.getDepartment() : "N/A") +
-                " | Year " + student.getAcademicYear());
+                " | " + (student.getEmail() == null ? "No email" : student.getEmail()) +
+                "\nDepartment: " + (student.getDepartment() != null ? student.getDepartment() : "N/A") +
+                " | Year " + student.getAcademicYear() +
+                "\nCourses: " + (student.getCourse() == null || student.getCourse().trim().isEmpty()
+                ? "Not assigned" : student.getCourse()) +
+                " | Phone: " + (student.getPhone() == null || student.getPhone().trim().isEmpty()
+                ? "Not provided" : student.getPhone()));
 
-        boolean hasSubmitted = false;
-        if (dbHelper != null) {
-            if (currentUser != null && currentUser.isTeacher()) {
-                hasSubmitted = dbHelper.hasStudentSubmittedForTeacher(student.getId(), currentUser);
-            } else {
-                hasSubmitted = !dbHelper.getUserResults(student.getId()).isEmpty();
+        int submissionCount = 0;
+        String latestSubmission = null;
+        for (ExamResult result : studentResults) {
+            if (result.getUserId() == student.getId()) {
+                submissionCount++;
+                if (latestSubmission == null && result.getTimestamp() != null) {
+                    latestSubmission = result.getTimestamp();
+                }
             }
         }
+        String latestText = latestSubmission == null
+                ? holder.itemView.getContext().getString(R.string.not_available) : latestSubmission;
+        holder.tvDetails.append("\n" + holder.itemView.getContext().getString(
+                R.string.tracker_submission_summary, submissionCount, latestText));
 
-        if (hasSubmitted) {
-            holder.tvStatusBadge.setText("✅ Submitted Test(s)");
+        if (submissionCount > 0) {
+            holder.tvStatusBadge.setText(holder.itemView.getContext().getString(
+                    R.string.tracker_submission_count, submissionCount));
             holder.tvStatusBadge.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_pass));
             holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.pass_green));
         } else {
-            holder.tvStatusBadge.setText("⏳ Not Taken Yet");
+            holder.tvStatusBadge.setText(R.string.tracker_no_submissions);
             holder.tvStatusBadge.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_fail));
             holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.fail_red));
         }

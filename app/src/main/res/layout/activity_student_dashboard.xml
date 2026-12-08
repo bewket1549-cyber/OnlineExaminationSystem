@@ -41,7 +41,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Ready to take your online exam?"
+                    android:text="@string/student_dashboard_subtitle"
                     android:textColor="#E0E7FF"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -100,8 +100,8 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Exams Taken"
-                        android:textColor="#DBEAFE"
+                        android:text="@string/exams_taken"
+                        android:textColor="@color/white"
                         android:textSize="11sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -133,8 +133,8 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Average Score"
-                        android:textColor="#DBEAFE"
+                        android:text="@string/average_score"
+                        android:textColor="@color/white"
                         android:textSize="11sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -147,7 +147,7 @@
         android:id="@+id/tabLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/surface_white"
         app:tabIndicatorColor="@color/primary"
         app:tabSelectedTextColor="@color/primary"
         app:tabTextColor="@color/text_secondary">
@@ -155,17 +155,17 @@
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="📝 Practice Tests" />
+            android:text="@string/practice_tests" />
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="🎓 Official Exams" />
+            android:text="@string/official_exams" />
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="📊 My History" />
+            android:text="@string/my_history" />
     </com.google.android.material.tabs.TabLayout>
 
     <!-- Content Sections -->
@@ -175,11 +175,10 @@
         android:layout_weight="1">
 
         <!-- Available Exams View -->
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/layoutAvailableExams"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical">
+            android:layout_height="match_parent">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvExams"
@@ -194,18 +193,17 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:layout_margin="32dp"
-                android:text="No tests available right now in this category."
+                android:text="@string/no_tests_category"
                 android:textColor="@color/text_secondary"
                 android:textSize="15sp"
                 android:visibility="gone" />
-        </LinearLayout>
+        </FrameLayout>
 
         <!-- Exam History View -->
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/layoutHistory"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical"
             android:visibility="gone">
 
             <androidx.recyclerview.widget.RecyclerView
@@ -221,11 +219,11 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:layout_margin="32dp"
-                android:text="You haven\'t taken any exams yet."
+                android:text="@string/no_exam_history"
                 android:textColor="@color/text_secondary"
                 android:textSize="15sp"
                 android:visibility="gone" />
-        </LinearLayout>
+        </FrameLayout>
     </FrameLayout>
 
 </LinearLayout>

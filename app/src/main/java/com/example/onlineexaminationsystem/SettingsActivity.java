@@ -4,15 +4,21 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.widget.Toast;
+import android.widget.ArrayAdapter;
+import android.content.SharedPreferences;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 
+import androidx.core.os.LocaleListCompat;
 import com.example.onlineexaminationsystem.database.DatabaseHelper;
 import com.example.onlineexaminationsystem.databinding.ActivitySettingsBinding;
 import com.example.onlineexaminationsystem.databinding.DialogChangePasswordBinding;
 import com.example.onlineexaminationsystem.model.User;
 import com.example.onlineexaminationsystem.utils.SessionManager;
+
+import java.util.Arrays;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -29,7 +35,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         dbHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
-        currentUser = sessionManager.getUserDetails();
+        currentUser = sessionManager.getUserDetails(dbHelper);
 
         if (currentUser == null) {
             finish();
@@ -40,9 +46,45 @@ public class SettingsActivity extends AppCompatActivity {
         binding.toolbarSettings.setNavigationOnClickListener(v -> finish());
 
         displayProfileInfo();
+        setupLanguageSelector();
+        setupDarkMode();
 
         binding.btnChangePassword.setOnClickListener(v -> showChangePasswordDialog());
         binding.btnClearHistory.setOnClickListener(v -> confirmClearHistory());
+    }
+
+    private void setupDarkMode() {
+        SharedPreferences preferences = getSharedPreferences("app_preferences", MODE_PRIVATE);
+        binding.switchDarkMode.setChecked(preferences.getBoolean("dark_mode", true));
+        binding.switchDarkMode.setOnCheckedChangeListener((button, enabled) -> {
+            preferences.edit().putBoolean("dark_mode", enabled).apply();
+            AppCompatDelegate.setDefaultNightMode(enabled
+                    ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
+        });
+    }
+
+    private void setupLanguageSelector() {
+        String[] languageNames = {
+                getString(R.string.language_english),
+                getString(R.string.language_amharic)
+        };
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, R.layout.item_spinner, Arrays.asList(languageNames));
+        adapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
+        binding.spinnerLanguage.setAdapter(adapter);
+        String currentLanguage = AppCompatDelegate.getApplicationLocales().toLanguageTags();
+        binding.spinnerLanguage.setSelection(currentLanguage.startsWith("am") ? 1 : 0, false);
+        binding.spinnerLanguage.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view, int position, long id) {
+                String languageTag = position == 1 ? "am" : "en";
+                if (!languageTag.equals(currentLanguage)) {
+                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageTag));
+                }
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
     }
 
     private void displayProfileInfo() {
@@ -70,8 +112,8 @@ public class SettingsActivity extends AppCompatActivity {
                         return;
                     }
 
-                    if (newPass.length() < 4) {
-                        Toast.makeText(SettingsActivity.this, "New password must be at least 4 characters", Toast.LENGTH_SHORT).show();
+                    if (newPass.length() < 4 || newPass.length() > 6) {
+                        Toast.makeText(SettingsActivity.this, "New password must be 4 to 6 characters", Toast.LENGTH_SHORT).show();
                         return;
                     }
 

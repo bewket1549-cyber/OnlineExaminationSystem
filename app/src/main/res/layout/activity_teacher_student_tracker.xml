@@ -9,14 +9,14 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/background_light"
         app:elevation="2dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbarTeacherTracker"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="My Course Students &amp; Submissions"
+            app:title="@string/teacher_tracker_title"
             app:titleTextColor="@color/text_primary" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -24,7 +24,7 @@
         android:id="@+id/tabTeacherTracker"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/background_light"
         app:tabIndicatorColor="@color/primary"
         app:tabSelectedTextColor="@color/primary"
         app:tabTextColor="@color/text_secondary">
@@ -32,13 +32,32 @@
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="📊 Course Submissions" />
+            android:text="@string/course_submissions" />
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="👥 Enrolled Students Status" />
+            android:text="@string/enrolled_students_status" />
     </com.google.android.material.tabs.TabLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilTeacherStudentSearch"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        android:hint="@string/search_teacher_students"
+        android:visibility="gone"
+        app:startIconDrawable="@android:drawable/ic_menu_search">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etTeacherStudentSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionSearch"
+            android:inputType="text" />
+    </com.google.android.material.textfield.TextInputLayout>
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -46,11 +65,10 @@
         android:layout_weight="1">
 
         <!-- Course Submissions View -->
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/layoutTeacherSubmissions"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical">
+            android:layout_height="match_parent">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvTeacherSubmissions"
@@ -65,18 +83,17 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:layout_margin="32dp"
-                android:text="No submissions received for your courses yet."
+                android:text="@string/no_course_submissions"
                 android:textColor="@color/text_secondary"
                 android:textSize="15sp"
                 android:visibility="gone" />
-        </LinearLayout>
+        </FrameLayout>
 
         <!-- Enrolled Students Tracker View -->
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/layoutTeacherStudents"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical"
             android:visibility="gone">
 
             <androidx.recyclerview.widget.RecyclerView
@@ -92,11 +109,11 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:layout_margin="32dp"
-                android:text="No students taking your courses found."
+                android:text="@string/no_course_students"
                 android:textColor="@color/text_secondary"
                 android:textSize="15sp"
                 android:visibility="gone" />
-        </LinearLayout>
+        </FrameLayout>
     </FrameLayout>
 
 </LinearLayout>

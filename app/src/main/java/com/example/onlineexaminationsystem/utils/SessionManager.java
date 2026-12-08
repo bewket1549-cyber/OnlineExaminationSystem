@@ -62,6 +62,10 @@ public class SessionManager {
             return sessionUser;
         }
         User storedUser = databaseHelper.getUserById(sessionUser.getId());
+        if (storedUser == null || storedUser.isBlocked()) {
+            logoutUser();
+            return null;
+        }
         return storedUser != null ? storedUser : sessionUser;
     }
 

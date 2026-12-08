@@ -45,7 +45,7 @@
                 android:background="@drawable/bg_badge_pass"
                 android:paddingHorizontal="16dp"
                 android:paddingVertical="6dp"
-                android:text="🎉 EXAM PASSED"
+                android:text="EXAM PASSED"
                 android:textColor="@color/pass_green"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -80,7 +80,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginVertical="16dp"
-                    android:background="#E2E8F0" />
+                    android:background="@color/status_neutral_bg" />
 
                 <GridLayout
                     android:layout_width="match_parent"
@@ -94,7 +94,7 @@
                         android:layout_height="wrap_content"
                         android:layout_columnWeight="1"
                         android:layout_margin="6dp"
-                        android:background="#F0FDF4"
+                        android:background="@color/status_success_bg"
                         android:orientation="vertical"
                         android:padding="12dp">
 
@@ -122,7 +122,7 @@
                         android:layout_height="wrap_content"
                         android:layout_columnWeight="1"
                         android:layout_margin="6dp"
-                        android:background="#FEF2F2"
+                        android:background="@color/status_error_bg"
                         android:orientation="vertical"
                         android:padding="12dp">
 
@@ -150,7 +150,7 @@
                         android:layout_height="wrap_content"
                         android:layout_columnWeight="1"
                         android:layout_margin="6dp"
-                        android:background="#EFF6FF"
+                        android:background="@color/status_info_bg"
                         android:orientation="vertical"
                         android:padding="12dp">
 
@@ -178,7 +178,7 @@
                         android:layout_height="wrap_content"
                         android:layout_columnWeight="1"
                         android:layout_margin="6dp"
-                        android:background="#F8FAFC"
+                        android:background="@color/background_light"
                         android:orientation="vertical"
                         android:padding="12dp">
 
@@ -219,7 +219,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
                 android:backgroundTint="@color/primary"
-                android:text="🔍 Review Questions &amp; Answers"
+                android:text="Review Questions and Answers"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 app:cornerRadius="12dp" />

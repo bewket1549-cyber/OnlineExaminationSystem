@@ -13,7 +13,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Add New Question"
+            android:text="Question details"
             android:textColor="@color/text_primary"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -23,7 +23,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="Question Format / Type:"
+            android:text="Question type"
             android:textColor="@color/text_primary"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -40,7 +40,7 @@
                 android:id="@+id/rbTypeMCQ"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Multiple Choice (MCQ)" />
+                android:text="Multiple choice" />
 
             <RadioButton
                 android:id="@+id/rbTypeTrueFalse"
@@ -52,19 +52,19 @@
                 android:id="@+id/rbTypeBlank"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Fill in Blank" />
+                android:text="Fill in the blank" />
 
             <RadioButton
                 android:id="@+id/rbTypeMatching"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Matching Item" />
+                android:text="Matching pairs" />
 
             <RadioButton
                 android:id="@+id/rbTypeWorkout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Workout / Essay" />
+                android:text="Written response" />
         </RadioGroup>
 
         <!-- Points / Marks Input -->
@@ -74,7 +74,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="Question Points / Marks (e.g. 2 or 5)">
+            android:hint="Points">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etPoints"
@@ -91,7 +91,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="Question Statement / Prompt">
+            android:hint="@string/question_hint">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etAddQText"
@@ -178,7 +178,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Correct MCQ Choice:"
+                android:text="Correct answer"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -277,46 +277,88 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                    android:text="@string/matching_builder_help"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:id="@+id/matchingColumnsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:hint="Column A Items (e.g. 1. CPU, 2. RAM)">
+                android:orientation="vertical">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etMatchingColA"
+                <LinearLayout
+                    android:id="@+id/matchingColumnB"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="textMultiLine" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:orientation="vertical">
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:hint="Column B Items (e.g. A. Memory, B. Processor)">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/matching_column_b"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etMatchingColB"
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilMatchingChoices"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp">
+
+                        <LinearLayout
+                            android:id="@+id/matchingChoicesContainer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAddMatchingChoice"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/matching_add_choice" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/matchingColumnA"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="textMultiLine" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_marginTop="14dp"
+                    android:orientation="vertical">
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:hint="Correct Matching Pairs (e.g. 1-B, 2-A)">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/matching_column_a"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etMatchingKey"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    <LinearLayout
+                        android:id="@+id/matchingPairsContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAddMatchingPair"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/add_matching_item"
+                        app:cornerRadius="10dp" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Container for Blank / Workout Answers -->
@@ -333,7 +375,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:hint="Correct Answer / Model Solution">
+                android:hint="Correct answer or model solution">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etCorrectTextAnswer"
@@ -349,7 +391,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:hint="Explanation / Grading Guidance (Optional)">
+            android:hint="Explanation or grading guidance (optional)">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etExplanation"

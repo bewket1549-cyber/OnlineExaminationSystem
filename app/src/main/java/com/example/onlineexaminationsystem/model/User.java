@@ -17,6 +17,7 @@ public class User {
     private String gender;
     private int academicYear = 1; // Year 1, 2, 3, 4, 5, 6, 7
     private boolean isFirstLogin = false;
+    private boolean isBlocked;
 
     public User() {
         this.role = ROLE_STUDENT;
@@ -148,6 +149,14 @@ public class User {
 
     public void setFirstLogin(boolean firstLogin) {
         isFirstLogin = firstLogin;
+    }
+
+    public boolean isBlocked() {
+        return isBlocked;
+    }
+
+    public void setBlocked(boolean blocked) {
+        isBlocked = blocked;
     }
 
     public boolean isAdmin() {

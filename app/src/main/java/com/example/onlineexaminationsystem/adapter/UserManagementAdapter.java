@@ -3,7 +3,6 @@ package com.example.onlineexaminationsystem.adapter;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -21,9 +20,12 @@ public class UserManagementAdapter extends RecyclerView.Adapter<UserManagementAd
     public interface OnUserClickListener {
         void onEdit(User user);
         void onDelete(User user);
+        void onResetPassword(User user);
+        void onToggleBlock(User user);
     }
 
     private List<User> userList = new ArrayList<>();
+    private List<User> allUsers = new ArrayList<>();
     private final OnUserClickListener listener;
 
     public UserManagementAdapter(OnUserClickListener listener) {
@@ -31,7 +33,20 @@ public class UserManagementAdapter extends RecyclerView.Adapter<UserManagementAd
     }
 
     public void setUsers(List<User> users) {
-        this.userList = users;
+        this.allUsers = new ArrayList<>(users);
+        this.userList = new ArrayList<>(users);
+        notifyDataSetChanged();
+    }
+
+    public void filter(String query) {
+        String normalized = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+        userList = new ArrayList<>();
+        for (User user : allUsers) {
+            String searchable = ((user.getUserCodeId() == null ? "" : user.getUserCodeId()) + " " +
+                    (user.getName() == null ? "" : user.getName()) + " " +
+                    (user.getEmail() == null ? "" : user.getEmail())).toLowerCase(java.util.Locale.ROOT);
+            if (normalized.isEmpty() || searchable.contains(normalized)) userList.add(user);
+        }
         notifyDataSetChanged();
     }
 
@@ -59,10 +74,18 @@ public class UserManagementAdapter extends RecyclerView.Adapter<UserManagementAd
             holder.tvRoleBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.primary));
         }
 
-        holder.tvCodeEmail.setText("ID: " + (u.getUserCodeId() != null ? u.getUserCodeId() : "N/A") + " | " + u.getEmail());
-        holder.tvDeptCourse.setText("Dept: " + (u.getDepartment() != null ? u.getDepartment() : "General") +
-                " | Course: " + (u.getCourse() != null ? u.getCourse() : "All") +
-                (u.isStudent() ? " | Year " + u.getAcademicYear() : ""));
+        holder.tvCodeEmail.setText("ID: " + valueOr(u.getUserCodeId(), "N/A") +
+                " | " + valueOr(u.getEmail(), "Not provided"));
+        holder.tvDeptCourse.setText("Department: " + valueOr(u.getDepartment(), "Not assigned") +
+                "\nCourses: " + valueOr(u.getCourse(), "Not assigned") +
+                (u.isStudent() ? "\nYear " + u.getAcademicYear() : "") +
+                "\nPhone: " + valueOr(u.getPhone(), "Not provided") +
+                "  |  Gender: " + valueOr(u.getGender(), "Not provided") +
+                (u.isBlocked() ? "\nAccount blocked" : ""));
+        holder.btnBlock.setText(u.isBlocked() ? "Unblock" : "Block");
+        holder.btnBlock.setVisibility(u.isAdmin() && !u.isBlocked() ? View.GONE : View.VISIBLE);
+        holder.btnBlock.setTextColor(ContextCompat.getColor(holder.itemView.getContext(),
+                u.isBlocked() ? R.color.pass_green : R.color.warning_yellow));
 
         holder.btnEdit.setOnClickListener(v -> {
             if (listener != null) listener.onEdit(u);
@@ -71,6 +94,16 @@ public class UserManagementAdapter extends RecyclerView.Adapter<UserManagementAd
         holder.btnDelete.setOnClickListener(v -> {
             if (listener != null) listener.onDelete(u);
         });
+        holder.btnResetPassword.setOnClickListener(v -> {
+            if (listener != null) listener.onResetPassword(u);
+        });
+        holder.btnBlock.setOnClickListener(v -> {
+            if (listener != null) listener.onToggleBlock(u);
+        });
+    }
+
+    private String valueOr(String value, String fallback) {
+        return value == null || value.trim().isEmpty() ? fallback : value;
     }
 
     @Override
@@ -80,7 +113,7 @@ public class UserManagementAdapter extends RecyclerView.Adapter<UserManagementAd
 
     static class UserViewHolder extends RecyclerView.ViewHolder {
         TextView tvName, tvRoleBadge, tvCodeEmail, tvDeptCourse;
-        ImageButton btnEdit, btnDelete;
+        com.google.android.material.button.MaterialButton btnEdit, btnDelete, btnResetPassword, btnBlock;
 
         public UserViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -90,6 +123,8 @@ public class UserManagementAdapter extends RecyclerView.Adapter<UserManagementAd
             tvDeptCourse = itemView.findViewById(R.id.tvUserDeptCourse);
             btnEdit = itemView.findViewById(R.id.btnEditUser);
             btnDelete = itemView.findViewById(R.id.btnDeleteUser);
+            btnResetPassword = itemView.findViewById(R.id.btnResetPassword);
+            btnBlock = itemView.findViewById(R.id.btnBlockUser);
         }
     }
 }
