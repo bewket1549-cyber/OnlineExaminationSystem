@@ -100,6 +100,19 @@
             android:backgroundTint="@color/primary"
             android:text="@string/add_department"
             app:cornerRadius="10dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDeleteAllEntities"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:minWidth="0dp"
+            android:text="Delete all"
+            android:textColor="@color/fail_red"
+            android:textSize="12sp"
+            android:visibility="gone"
+            app:strokeColor="@color/fail_red" />
     </LinearLayout>
 
     <FrameLayout

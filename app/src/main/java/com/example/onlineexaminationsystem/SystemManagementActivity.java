@@ -107,6 +107,7 @@ public class SystemManagementActivity extends AppCompatActivity {
         });
 
         binding.btnAddEntity.setOnClickListener(v -> onAddButtonClicked());
+        binding.btnDeleteAllEntities.setOnClickListener(v -> confirmDeleteAllEntities());
 
         int initialTab = getIntent().getIntExtra("initial_tab", 0);
         TabLayout.Tab tab = binding.tabSystemMgmt.getTabAt(Math.max(0, Math.min(initialTab, 4)));
@@ -206,6 +207,8 @@ public class SystemManagementActivity extends AppCompatActivity {
     private void loadCurrentTab() {
         binding.tilMgmtSearch.setVisibility(currentTab == 4 ? View.GONE : View.VISIBLE);
         binding.btnAddEntity.setVisibility(currentTab == 4 ? View.GONE : View.VISIBLE);
+        binding.btnDeleteAllEntities.setVisibility(currentTab >= 0 && currentTab <= 3
+                ? View.VISIBLE : View.GONE);
         if (currentTab == 0) {
             binding.tvTabHeaderTitle.setText(R.string.registered_departments);
             binding.btnAddEntity.setText(R.string.add_department);
@@ -252,6 +255,66 @@ public class SystemManagementActivity extends AppCompatActivity {
             adminAdapter.setUsers(admins);
             binding.tvMgmtEmpty.setVisibility(admins.isEmpty() ? View.VISIBLE : View.GONE);
         }
+    }
+
+    private void confirmDeleteAllEntities() {
+        String entityName;
+        int count;
+        switch (currentTab) {
+            case 0:
+                entityName = "departments";
+                count = dbHelper.getAllDepartments().size();
+                break;
+            case 1:
+                entityName = "courses";
+                count = dbHelper.getAllCourses().size();
+                break;
+            case 2:
+                entityName = "teachers";
+                count = dbHelper.getUsersByRole(User.ROLE_TEACHER).size();
+                break;
+            case 3:
+                entityName = "students";
+                count = dbHelper.getUsersByRole(User.ROLE_STUDENT).size();
+                break;
+            default:
+                return;
+        }
+
+        if (count == 0) {
+            Toast.makeText(this, "There are no " + entityName + " to delete.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        final String selectedEntity = entityName;
+        new AlertDialog.Builder(this)
+                .setTitle("Delete all " + selectedEntity + "?")
+                .setMessage("This permanently deletes all " + selectedEntity +
+                        " (" + count + "). This action cannot be undone.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete all", (dialog, which) -> {
+                    int deletedCount;
+                    switch (currentTab) {
+                        case 0:
+                            deletedCount = dbHelper.deleteAllDepartments();
+                            break;
+                        case 1:
+                            deletedCount = dbHelper.deleteAllCourses();
+                            break;
+                        case 2:
+                            deletedCount = dbHelper.deleteAllUsersByRole(User.ROLE_TEACHER);
+                            break;
+                        case 3:
+                            deletedCount = dbHelper.deleteAllUsersByRole(User.ROLE_STUDENT);
+                            break;
+                        default:
+                            return;
+                    }
+                    Toast.makeText(this, "Deleted " + deletedCount + " " + selectedEntity + ".",
+                            Toast.LENGTH_SHORT).show();
+                    loadCurrentTab();
+                })
+                .show();
     }
 
     private String searchText() {
@@ -617,6 +680,9 @@ public class SystemManagementActivity extends AppCompatActivity {
 
         DialogRegisterUserBinding dialogBinding = DialogRegisterUserBinding.inflate(LayoutInflater.from(this));
         dialogBinding.rbAdminRegAdmin.setVisibility(View.GONE);
+        dialogBinding.rgAdminRegRole.setVisibility(View.GONE);
+        dialogBinding.tvAdminRegRoleLabel.setVisibility(View.GONE);
+        dialogBinding.tvSelectRoleLabel.setVisibility(View.GONE);
 
         ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, R.layout.item_spinner, depts);
         deptAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
@@ -707,19 +773,6 @@ public class SystemManagementActivity extends AppCompatActivity {
             dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
         }
 
-        dialogBinding.rgAdminRegRole.setOnCheckedChangeListener((group, checkedId) -> {
-            if (checkedId == R.id.rbAdminRegStudent) {
-                dialogBinding.layoutStudentRegFields.setVisibility(View.VISIBLE);
-                dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
-            } else if (checkedId == R.id.rbAdminRegTeacher) {
-                dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
-                dialogBinding.layoutTeacherRegFields.setVisibility(View.VISIBLE);
-            } else {
-                dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
-                dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
-            }
-        });
-
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Register New " + (User.ROLE_ADMIN.equalsIgnoreCase(initialRole)
                         ? "Administrator" : User.ROLE_TEACHER.equalsIgnoreCase(initialRole) ? "Teacher" : "Student"))
@@ -794,6 +847,9 @@ public class SystemManagementActivity extends AppCompatActivity {
     private void showEditUserDialog(User user) {
         DialogRegisterUserBinding dialogBinding = DialogRegisterUserBinding.inflate(LayoutInflater.from(this));
         if (!user.isAdmin()) dialogBinding.rbAdminRegAdmin.setVisibility(View.GONE);
+        dialogBinding.rgAdminRegRole.setVisibility(View.GONE);
+        dialogBinding.tvAdminRegRoleLabel.setVisibility(View.GONE);
+        dialogBinding.tvSelectRoleLabel.setVisibility(View.GONE);
 
         dialogBinding.etAdminRegCode.setText(user.getUserCodeId());
         dialogBinding.etAdminRegName.setText(user.getName());
@@ -846,19 +902,6 @@ public class SystemManagementActivity extends AppCompatActivity {
 
             @Override
             public void onNothingSelected(AdapterView<?> parent) {}
-        });
-
-        dialogBinding.rgAdminRegRole.setOnCheckedChangeListener((group, checkedId) -> {
-            if (checkedId == R.id.rbAdminRegStudent) {
-                dialogBinding.layoutStudentRegFields.setVisibility(View.VISIBLE);
-                dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
-            } else if (checkedId == R.id.rbAdminRegTeacher) {
-                dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
-                dialogBinding.layoutTeacherRegFields.setVisibility(View.VISIBLE);
-            } else {
-                dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
-                dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
-            }
         });
 
         // Set initial text for teacher buttons

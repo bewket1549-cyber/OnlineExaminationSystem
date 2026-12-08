@@ -20,15 +20,24 @@ import java.util.Locale;
 
 public class StudentTrackerAdapter extends RecyclerView.Adapter<StudentTrackerAdapter.TrackerViewHolder> {
 
+    public interface OnStudentClickListener {
+        void onStudentClick(User student);
+    }
+
     private List<User> studentList = new ArrayList<>();
     private List<User> allStudents = new ArrayList<>();
     private final DatabaseHelper dbHelper;
     private final User currentUser;
     private List<ExamResult> studentResults = new ArrayList<>();
+    private OnStudentClickListener studentClickListener;
 
     public StudentTrackerAdapter(DatabaseHelper dbHelper, User currentUser) {
         this.dbHelper = dbHelper;
         this.currentUser = currentUser;
+    }
+
+    public void setOnStudentClickListener(OnStudentClickListener listener) {
+        studentClickListener = listener;
     }
 
     public void setStudents(List<User> students) {
@@ -99,6 +108,9 @@ public class StudentTrackerAdapter extends RecyclerView.Adapter<StudentTrackerAd
             holder.tvStatusBadge.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_fail));
             holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.fail_red));
         }
+
+        holder.itemView.setOnClickListener(currentUser != null && currentUser.isAdmin() &&
+                studentClickListener != null ? v -> studentClickListener.onStudentClick(student) : null);
     }
 
     @Override

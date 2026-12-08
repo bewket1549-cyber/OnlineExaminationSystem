@@ -93,6 +93,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
             binding.cardManageTeachers.setVisibility(View.VISIBLE);
             binding.cardManageStudents.setVisibility(View.VISIBLE);
             binding.layoutExamSection.setVisibility(View.GONE);
+            binding.layoutAdminActionColumns.setVisibility(View.VISIBLE);
+            binding.layoutTeacherActions.setVisibility(View.GONE);
 
             binding.cardRegisterUser.setOnClickListener(v -> openUserManagement(4));
             binding.cardManageDepts.setOnClickListener(v -> openUserManagement(0));
@@ -102,6 +104,23 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         } else {
             // Teacher View
+            binding.layoutAdminActionColumns.setVisibility(View.GONE);
+            binding.layoutTeacherActions.setVisibility(View.VISIBLE);
+            android.view.ViewGroup academicActions =
+                    (android.view.ViewGroup) binding.cardCreateExam.getParent();
+            academicActions.removeView(binding.cardCreateExam);
+            android.view.ViewGroup resultsActions =
+                    (android.view.ViewGroup) binding.cardStudentResults.getParent();
+            resultsActions.removeView(binding.cardStudentResults);
+            LinearLayout.LayoutParams createActionParams = new LinearLayout.LayoutParams(
+                    0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            int cardMargin = (int) (3 * getResources().getDisplayMetrics().density + 0.5f);
+            createActionParams.setMargins(cardMargin, 0, cardMargin, 0);
+            LinearLayout.LayoutParams resultsActionParams = new LinearLayout.LayoutParams(
+                    0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            resultsActionParams.setMargins(cardMargin, 0, cardMargin, 0);
+            binding.layoutTeacherActions.addView(binding.cardCreateExam, createActionParams);
+            binding.layoutTeacherActions.addView(binding.cardStudentResults, resultsActionParams);
             binding.cardCreateExam.setVisibility(View.VISIBLE);
             binding.cardCreateExam.setOnClickListener(v -> showTeacherCoursePicker());
 
@@ -229,9 +248,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         new MaterialAlertDialogBuilder(this)
                 .setTitle(examToEdit == null ? "Choose a course" : "Choose the exam course")
-                .setMessage(examToEdit == null
-                        ? "The exam will be available only to students enrolled in the selected course."
-                        : "Choose which assigned course this exam should belong to.")
                 .setItems(courseLabels, (dialog, which) -> {
                     String selectedCourse = courses.get(which).getTitle();
                     if (examToEdit == null) {
@@ -298,6 +314,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         }
 
         DialogRegisterUserBinding dialogBinding = DialogRegisterUserBinding.inflate(LayoutInflater.from(this));
+        dialogBinding.tvSelectRoleLabel.setVisibility(View.GONE);
         selectedTeacherDeptList.clear();
         selectedTeacherCourseList.clear();
 
@@ -1133,6 +1150,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
     private void showEditUserDialog(User user) {
         DialogRegisterUserBinding dialogBinding = DialogRegisterUserBinding.inflate(LayoutInflater.from(this));
+        dialogBinding.tvSelectRoleLabel.setVisibility(View.GONE);
         dialogBinding.etAdminRegCode.setText(user.getUserCodeId());
         dialogBinding.etAdminRegName.setText(user.getName());
         dialogBinding.etAdminRegEmail.setText(user.getEmail());

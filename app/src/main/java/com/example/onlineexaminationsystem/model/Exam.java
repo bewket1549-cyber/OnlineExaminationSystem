@@ -19,6 +19,7 @@ public class Exam {
     private boolean showResultImmediately; // 1 = immediate score display after submission, 0 = pending teacher release
 
     private int questionCount;
+    private String createdAt;
 
     public Exam() {
         this.examType = TYPE_PRACTICE;
@@ -151,6 +152,14 @@ public class Exam {
 
     public void setQuestionCount(int questionCount) {
         this.questionCount = questionCount;
+    }
+
+    public String getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(String createdAt) {
+        this.createdAt = createdAt;
     }
 
     public boolean isPractice() {

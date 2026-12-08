@@ -76,12 +76,20 @@ public class UserManagementAdapter extends RecyclerView.Adapter<UserManagementAd
 
         holder.tvCodeEmail.setText("ID: " + valueOr(u.getUserCodeId(), "N/A") +
                 " | " + valueOr(u.getEmail(), "Not provided"));
-        holder.tvDeptCourse.setText("Department: " + valueOr(u.getDepartment(), "Not assigned") +
-                "\nCourses: " + valueOr(u.getCourse(), "Not assigned") +
-                (u.isStudent() ? "\nYear " + u.getAcademicYear() : "") +
-                "\nPhone: " + valueOr(u.getPhone(), "Not provided") +
-                "  |  Gender: " + valueOr(u.getGender(), "Not provided") +
-                (u.isBlocked() ? "\nAccount blocked" : ""));
+        if (u.isAdmin()) {
+            holder.tvDeptCourse.setVisibility(View.VISIBLE);
+            holder.tvDeptCourse.setText("Phone: " + valueOr(u.getPhone(), "Not provided") +
+                    "  |  Gender: " + valueOr(u.getGender(), "Not provided") +
+                    (u.isBlocked() ? "\nAccount blocked" : ""));
+        } else {
+            holder.tvDeptCourse.setVisibility(View.VISIBLE);
+            holder.tvDeptCourse.setText("Department: " + valueOr(u.getDepartment(), "Not assigned") +
+                    "\nCourses: " + valueOr(u.getCourse(), "Not assigned") +
+                    (u.isStudent() ? "\nYear " + u.getAcademicYear() : "") +
+                    "\nPhone: " + valueOr(u.getPhone(), "Not provided") +
+                    "  |  Gender: " + valueOr(u.getGender(), "Not provided") +
+                    (u.isBlocked() ? "\nAccount blocked" : ""));
+        }
         holder.btnBlock.setText(u.isBlocked() ? "Unblock" : "Block");
         holder.btnBlock.setVisibility(u.isAdmin() && !u.isBlocked() ? View.GONE : View.VISIBLE);
         holder.btnBlock.setTextColor(ContextCompat.getColor(holder.itemView.getContext(),

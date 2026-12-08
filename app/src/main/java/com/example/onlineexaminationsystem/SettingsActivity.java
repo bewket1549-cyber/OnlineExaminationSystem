@@ -6,6 +6,7 @@ import android.view.LayoutInflater;
 import android.widget.Toast;
 import android.widget.ArrayAdapter;
 import android.content.SharedPreferences;
+import android.content.Intent;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -51,6 +52,11 @@ public class SettingsActivity extends AppCompatActivity {
 
         binding.btnChangePassword.setOnClickListener(v -> showChangePasswordDialog());
         binding.btnClearHistory.setOnClickListener(v -> confirmClearHistory());
+        if (currentUser.isAdmin()) {
+            binding.dividerSystemReset.setVisibility(android.view.View.VISIBLE);
+            binding.btnResetSystem.setVisibility(android.view.View.VISIBLE);
+            binding.btnResetSystem.setOnClickListener(v -> confirmSystemReset());
+        }
     }
 
     private void setupDarkMode() {
@@ -147,6 +153,29 @@ public class SettingsActivity extends AppCompatActivity {
                     }
                 })
                 .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmSystemReset() {
+        new AlertDialog.Builder(this)
+                .setTitle("Reset the entire system?")
+                .setMessage("This permanently deletes every user account, department, course, exam, question, and result. The app will then require creation of a new administrator. This cannot be undone.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Continue", (dialog, which) -> {
+                    new AlertDialog.Builder(this)
+                            .setTitle("Confirm permanent reset")
+                            .setMessage("All application records will be erased. Do you want to proceed?")
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton("Erase all data", (confirmDialog, confirmWhich) -> {
+                                dbHelper.resetSystemData();
+                                sessionManager.logoutUser();
+                                Intent intent = new Intent(SettingsActivity.this, LoginActivity.class);
+                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                startActivity(intent);
+                                finish();
+                            })
+                            .show();
+                })
                 .show();
     }
 }

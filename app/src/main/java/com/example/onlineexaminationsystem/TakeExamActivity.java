@@ -47,10 +47,11 @@ public class TakeExamActivity extends AppCompatActivity {
     private long totalDurationMillis;
     private long millisLeft;
     private boolean isSubmitted = false;
+    private String examStartedAt;
+    private boolean warningDialogVisible;
 
     // SafeExam Browser Anti-Cheating
     private int warningCount = 0;
-    private static final int MAX_WARNINGS = 3;
 
     private LinearLayout[] optionLayouts;
     private TextView[] optionTextViews;
@@ -80,6 +81,7 @@ public class TakeExamActivity extends AppCompatActivity {
 
         exam = dbHelper.getExamById(examId);
         questionList = dbHelper.getQuestionsForExam(examId);
+        examStartedAt = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
 
         if (exam == null || questionList.isEmpty()) {
             Toast.makeText(this, "No questions found for this exam.", Toast.LENGTH_SHORT).show();
@@ -114,24 +116,21 @@ public class TakeExamActivity extends AppCompatActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (!hasFocus && !isSubmitted) {
+        if (!hasFocus && !isSubmitted && !warningDialogVisible) {
             handleCheatingViolation();
         }
     }
 
     private void handleCheatingViolation() {
         warningCount++;
-        if (warningCount >= MAX_WARNINGS) {
-            Toast.makeText(this, "Exam ended automatically after repeated window switching.", Toast.LENGTH_LONG).show();
-            submitExam();
-        } else {
-            new AlertDialog.Builder(this)
-                    .setTitle("Anti-Cheating Warning (" + warningCount + "/" + MAX_WARNINGS + ")")
-                    .setMessage("Leaving or switching away from the exam environment is strictly prohibited! Repeating this " + (MAX_WARNINGS - warningCount) + " more time(s) will automatically terminate your exam.")
-                    .setCancelable(false)
-                    .setPositiveButton("Return to Exam", null)
-                    .show();
-        }
+        warningDialogVisible = true;
+        new AlertDialog.Builder(this)
+                .setTitle("Anti-Cheating Warning (" + warningCount + ")")
+                .setMessage("Leaving or switching away from the exam environment has been recorded. Your exam remains active; repeated violations are recorded and shown to your teacher.")
+                .setCancelable(false)
+                .setPositiveButton("Return to Exam", null)
+                .setOnDismissListener(dialog -> warningDialogVisible = false)
+                .show();
     }
 
     private void setupOptionClickListeners() {
@@ -417,6 +416,7 @@ public class TakeExamActivity extends AppCompatActivity {
         );
         result.setPassMarkPercent(exam.getPassMarkPercent());
         result.setEarnedMarks(earnedMarksBuilder.toString());
+        result.setStartedAt(examStartedAt);
         result.setExamTitle(exam.getTitle());
         result.setUserName(currentUser != null ? currentUser.getName() : "");
 

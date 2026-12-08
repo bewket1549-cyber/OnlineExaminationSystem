@@ -83,13 +83,13 @@
     <string name="registered_courses">Registered Courses</string>
     <string name="registered_teachers">Registered Teachers</string>
     <string name="registered_students">Registered Students</string>
-    <string name="registered_admins">Registered Administrators</string>
+    <string name="registered_admins">Registered Administrator</string>
     <string name="add_department">Add Department</string>
     <string name="add_course">Add Course</string>
     <string name="register_teacher">Register Teacher</string>
     <string name="register_student">Register Student</string>
     <string name="register_admin">Register Administrator</string>
-    <string name="admins">Administrators</string>
+    <string name="admins">Administrator</string>
     <string name="submissions">Submissions</string>
     <string name="student_status_tracker">Student Status Tracker</string>
     <string name="student_results_title">Student Results and Tracking</string>

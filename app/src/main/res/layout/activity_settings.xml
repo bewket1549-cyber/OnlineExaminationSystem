@@ -202,6 +202,41 @@
                             android:textSize="15sp" />
                     </LinearLayout>
 
+                    <View
+                        android:id="@+id/dividerSystemReset"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/status_neutral_bg"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/btnResetSystem"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:orientation="vertical"
+                        android:padding="16dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Reset system for a new administrator"
+                            android:textColor="@color/fail_red"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Permanently removes all users, departments, courses, exams, questions, and results."
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

@@ -83,6 +83,12 @@ public class ExamResultAdapter extends RecyclerView.Adapter<ExamResultAdapter.Re
         } else {
             holder.tvUser.setVisibility(View.GONE);
         }
+        if (res.getCourseName() != null && !res.getCourseName().trim().isEmpty()) {
+            holder.tvCourse.setText("Course: " + res.getCourseName());
+            holder.tvCourse.setVisibility(View.VISIBLE);
+        } else {
+            holder.tvCourse.setVisibility(View.GONE);
+        }
 
         int mins = res.getTimeTakenSeconds() / 60;
         int secs = res.getTimeTakenSeconds() % 60;
@@ -119,12 +125,13 @@ public class ExamResultAdapter extends RecyclerView.Adapter<ExamResultAdapter.Re
     }
 
     static class ResultViewHolder extends RecyclerView.ViewHolder {
-        TextView tvTitle, tvUser, tvDetails, tvDate, tvScore, tvBadge;
+        TextView tvTitle, tvUser, tvCourse, tvDetails, tvDate, tvScore, tvBadge;
 
         public ResultViewHolder(@NonNull View itemView) {
             super(itemView);
             tvTitle = itemView.findViewById(R.id.tvResultExamTitle);
             tvUser = itemView.findViewById(R.id.tvResultUser);
+            tvCourse = itemView.findViewById(R.id.tvResultCourse);
             tvDetails = itemView.findViewById(R.id.tvResultDetails);
             tvDate = itemView.findViewById(R.id.tvResultDate);
             tvScore = itemView.findViewById(R.id.tvResultScore);

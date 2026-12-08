@@ -13,11 +13,14 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.onlineexaminationsystem.R;
 import com.example.onlineexaminationsystem.database.DatabaseHelper;
 import com.example.onlineexaminationsystem.model.Exam;
+import com.example.onlineexaminationsystem.model.Course;
 import com.example.onlineexaminationsystem.model.User;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder> {
 
@@ -82,6 +85,8 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
         Exam exam = examList.get(position);
         holder.tvTitle.setText(exam.getTitle());
         holder.tvSubject.setText(exam.getSubject());
+        if (isAdminOrTeacher) bindExamMetadata(holder, exam);
+        else holder.tvMetadata.setVisibility(View.GONE);
         holder.tvDuration.setText(exam.getFormattedDuration());
         holder.tvQuestions.setText(exam.getQuestionCount() + " Questions");
         holder.tvPassMark.setText(exam.getPassMarkPercent() > 0
@@ -106,10 +111,31 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
             holder.tvPublishStatus.setVisibility(View.VISIBLE);
             holder.tvParticipationStatus.setVisibility(View.VISIBLE);
 
-            if (hasBeenTakenByStudents) {
-                holder.tvParticipationStatus.setText("Taken / In Progress");
+            int eligibleStudents = 0;
+            int completedStudents = 0;
+            if (dbHelper != null) {
+                for (User student : dbHelper.getUsersByRole(User.ROLE_STUDENT)) {
+                    if (dbHelper.isExamForStudent(exam, student)) {
+                        eligibleStudents++;
+                        if (dbHelper.hasUserCompletedExam(student.getId(), exam.getId())) {
+                            completedStudents++;
+                        }
+                    }
+                }
+            }
+
+            if (eligibleStudents > 0 && completedStudents == eligibleStudents) {
+                holder.tvParticipationStatus.setText("Completed " + completedStudents + "/" + eligibleStudents);
                 holder.tvParticipationStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_pass));
                 holder.tvParticipationStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.pass_green));
+            } else if (completedStudents > 0) {
+                holder.tvParticipationStatus.setText("Taken " + completedStudents + "/" + eligibleStudents);
+                holder.tvParticipationStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_pass));
+                holder.tvParticipationStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.pass_green));
+            } else if (eligibleStudents == 0) {
+                holder.tvParticipationStatus.setText("No eligible students");
+                holder.tvParticipationStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_tag));
+                holder.tvParticipationStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
             } else {
                 holder.tvParticipationStatus.setText("Not Started Yet");
                 holder.tvParticipationStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_tag));
@@ -181,11 +207,13 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
 
     static class ExamViewHolder extends RecyclerView.ViewHolder {
         TextView tvTitle, tvSubject, tvExamTypeTag, tvParticipationStatus, tvPublishStatus, tvDuration, tvQuestions, tvPassMark;
+        TextView tvMetadata;
         MaterialButton btnAction, btnEdit, btnDelete;
 
         public ExamViewHolder(@NonNull View itemView) {
             super(itemView);
             tvTitle = itemView.findViewById(R.id.tvExamTitle);
+            tvMetadata = itemView.findViewById(R.id.tvExamMetadata);
             tvSubject = itemView.findViewById(R.id.tvExamSubject);
             tvExamTypeTag = itemView.findViewById(R.id.tvExamTypeTag);
             tvParticipationStatus = itemView.findViewById(R.id.tvExamParticipationStatus);
@@ -197,5 +225,39 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
             btnEdit = itemView.findViewById(R.id.btnExamEdit);
             btnDelete = itemView.findViewById(R.id.btnExamDelete);
         }
+    }
+
+    private void bindExamMetadata(ExamViewHolder holder, Exam exam) {
+        if (dbHelper == null) {
+            holder.tvMetadata.setVisibility(View.GONE);
+            return;
+        }
+
+        User creator = dbHelper.getUserById(exam.getCreatedBy());
+        Set<Integer> years = new LinkedHashSet<>();
+        Set<String> departments = new LinkedHashSet<>();
+        if (exam.getCourse() != null) {
+            for (String courseName : exam.getCourse().split(",")) {
+                Course course = dbHelper.getCourseByTitle(courseName.trim());
+                if (course != null) {
+                    if (course.getAcademicYear() > 0) years.add(course.getAcademicYear());
+                    if (course.getDepartmentCode() != null && !course.getDepartmentCode().trim().isEmpty()) {
+                        departments.add(course.getDepartmentCode().trim());
+                    }
+                }
+            }
+        }
+
+        StringBuilder metadata = new StringBuilder("Created by: ")
+                .append(creator == null || creator.getName() == null ? "Unknown" : creator.getName());
+        if (exam.getCreatedAt() != null && exam.getCreatedAt().length() >= 10) {
+            metadata.append(" | Created: ").append(exam.getCreatedAt(), 0, 10);
+        } else {
+            metadata.append(" | Created: Date not recorded");
+        }
+        if (!departments.isEmpty()) metadata.append(" | Department: ").append(android.text.TextUtils.join(", ", departments));
+        if (!years.isEmpty()) metadata.append(" | Year: ").append(android.text.TextUtils.join(", ", years));
+        holder.tvMetadata.setText(metadata);
+        holder.tvMetadata.setVisibility(View.VISIBLE);
     }
 }

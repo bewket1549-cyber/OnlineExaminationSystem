@@ -15,6 +15,7 @@ public class ExamResult {
     private String userAnswers; // Comma separated selected options e.g. "0,2,1,-1,3"
     private int cheatingWarnings = 0; // SafeExam browser warning count
     private String earnedMarks;
+    private String startedAt;
 
     // Joined fields for display
     private String examTitle;
@@ -151,6 +152,14 @@ public class ExamResult {
 
     public void setEarnedMarks(String earnedMarks) {
         this.earnedMarks = earnedMarks;
+    }
+
+    public String getStartedAt() {
+        return startedAt;
+    }
+
+    public void setStartedAt(String startedAt) {
+        this.startedAt = startedAt;
     }
 
     public String getExamTitle() {
