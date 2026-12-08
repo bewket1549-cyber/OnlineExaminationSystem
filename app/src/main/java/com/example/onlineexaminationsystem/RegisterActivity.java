@@ -65,8 +65,8 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, depts);
-        deptAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, R.layout.item_spinner, depts);
+        deptAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
         binding.spinnerSelfRegDept.setAdapter(deptAdapter);
 
         // Requirement 4: Academic Year Spinner limited to Selected Department's duration
@@ -80,8 +80,8 @@ public class RegisterActivity extends AppCompatActivity {
                     for (int i = 1; i <= duration; i++) {
                         yearsList.add("Year " + i);
                     }
-                    ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(RegisterActivity.this, android.R.layout.simple_spinner_item, yearsList);
-                    yearAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                    ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(RegisterActivity.this, R.layout.item_spinner, yearsList);
+                    yearAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
                     binding.spinnerSelfRegYear.setAdapter(yearAdapter);
                 }
             }

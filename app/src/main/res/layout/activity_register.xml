@@ -167,7 +167,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_option_default" />
+                    android:background="@drawable/bg_option_dark" />
 
                 <!-- Academic Year Selection (Dynamic filtered by Dept duration) -->
                 <LinearLayout
@@ -190,7 +190,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_option_default" />
+                        android:background="@drawable/bg_option_dark" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton

@@ -59,7 +59,9 @@ public class ExamAdapter extends RecyclerView.Adapter<ExamAdapter.ExamViewHolder
         holder.tvSubject.setText(exam.getSubject());
         holder.tvDuration.setText("⏱️ " + exam.getFormattedDuration());
         holder.tvQuestions.setText(exam.getQuestionCount() + " Questions");
-        holder.tvPassMark.setText("Pass: " + exam.getPassMarkPercent() + "%");
+        holder.tvPassMark.setText(exam.getPassMarkPercent() > 0
+                ? "Pass: " + exam.getPassMarkPercent() + "%"
+                : "No pass mark");
 
         boolean hasBeenTakenByStudents = (dbHelper != null && dbHelper.hasAnyStudentTakenExam(exam.getId()));
 

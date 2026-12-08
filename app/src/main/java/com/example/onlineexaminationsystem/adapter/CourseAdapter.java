@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.onlineexaminationsystem.R;
 import com.example.onlineexaminationsystem.model.Course;
+import com.example.onlineexaminationsystem.model.Department;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +31,11 @@ public class CourseAdapter extends RecyclerView.Adapter<CourseAdapter.CourseView
     }
 
     public void setCourses(List<Course> courses) {
+        this.courseList = courses;
+        notifyDataSetChanged();
+    }
+
+    public void setCourses(List<Course> courses, List<Department> departments) {
         this.courseList = courses;
         notifyDataSetChanged();
     }

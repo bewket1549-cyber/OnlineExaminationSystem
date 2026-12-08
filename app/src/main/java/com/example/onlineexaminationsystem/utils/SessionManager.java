@@ -3,6 +3,7 @@ package com.example.onlineexaminationsystem.utils;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.example.onlineexaminationsystem.database.DatabaseHelper;
 import com.example.onlineexaminationsystem.model.User;
 
 public class SessionManager {
@@ -12,6 +13,9 @@ public class SessionManager {
     private static final String KEY_USER_NAME = "userName";
     private static final String KEY_USER_EMAIL = "userEmail";
     private static final String KEY_USER_ROLE = "userRole";
+    private static final String KEY_USER_DEPARTMENT = "userDepartment";
+    private static final String KEY_USER_COURSE = "userCourse";
+    private static final String KEY_USER_ACADEMIC_YEAR = "userAcademicYear";
 
     private final SharedPreferences pref;
     private final SharedPreferences.Editor editor;
@@ -27,6 +31,9 @@ public class SessionManager {
         editor.putString(KEY_USER_NAME, user.getName());
         editor.putString(KEY_USER_EMAIL, user.getEmail());
         editor.putString(KEY_USER_ROLE, user.getRole());
+        editor.putString(KEY_USER_DEPARTMENT, user.getDepartment());
+        editor.putString(KEY_USER_COURSE, user.getCourse());
+        editor.putInt(KEY_USER_ACADEMIC_YEAR, user.getAcademicYear());
         editor.apply();
     }
 
@@ -43,7 +50,19 @@ public class SessionManager {
         user.setName(pref.getString(KEY_USER_NAME, ""));
         user.setEmail(pref.getString(KEY_USER_EMAIL, ""));
         user.setRole(pref.getString(KEY_USER_ROLE, "STUDENT"));
+        user.setDepartment(pref.getString(KEY_USER_DEPARTMENT, ""));
+        user.setCourse(pref.getString(KEY_USER_COURSE, ""));
+        user.setAcademicYear(pref.getInt(KEY_USER_ACADEMIC_YEAR, 1));
         return user;
+    }
+
+    public User getUserDetails(DatabaseHelper databaseHelper) {
+        User sessionUser = getUserDetails();
+        if (sessionUser == null || databaseHelper == null || sessionUser.getId() < 0) {
+            return sessionUser;
+        }
+        User storedUser = databaseHelper.getUserById(sessionUser.getId());
+        return storedUser != null ? storedUser : sessionUser;
     }
 
     public void logoutUser() {

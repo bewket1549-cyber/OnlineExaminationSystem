@@ -159,7 +159,7 @@ public class SystemManagementActivity extends AppCompatActivity {
             binding.rvMgmtItems.setAdapter(courseAdapter);
 
             List<Course> courses = dbHelper.getAllCourses();
-            courseAdapter.setCourses(courses);
+            courseAdapter.setCourses(courses, dbHelper.getAllDepartments());
             binding.tvMgmtEmpty.setVisibility(courses.isEmpty() ? View.VISIBLE : View.GONE);
 
         } else if (currentTab == 2) {
@@ -311,29 +311,24 @@ public class SystemManagementActivity extends AppCompatActivity {
 
         DialogManageCoursesBinding courseBinding = DialogManageCoursesBinding.inflate(LayoutInflater.from(this));
 
-        ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, depts);
-        deptAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        courseBinding.spinnerCourseDept.setAdapter(deptAdapter);
+        // Requirement A2: CheckBoxes for Department selection
+        List<android.widget.CheckBox> deptCheckBoxes = new ArrayList<>();
+        courseBinding.layoutCourseDeptsContainer.removeAllViews();
+        for (Department d : depts) {
+            android.widget.CheckBox cb = new android.widget.CheckBox(this);
+            cb.setText(d.getName() + " (" + d.getCode() + ")");
+            cb.setTag(d.getCode());
+            courseBinding.layoutCourseDeptsContainer.addView(cb);
+            deptCheckBoxes.add(cb);
+        }
 
-        courseBinding.spinnerCourseDept.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                Department selectedDept = (Department) parent.getItemAtPosition(position);
-                if (selectedDept != null) {
-                    List<String> yearsList = new ArrayList<>();
-                    int duration = selectedDept.getYearsDuration() > 0 ? selectedDept.getYearsDuration() : 4;
-                    for (int i = 1; i <= duration; i++) {
-                        yearsList.add("Year " + i);
-                    }
-                    ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(SystemManagementActivity.this, android.R.layout.simple_spinner_item, yearsList);
-                    yearAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-                    courseBinding.spinnerCourseYear.setAdapter(yearAdapter);
-                }
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
+        List<String> yearsList = new ArrayList<>();
+        for (int i = 1; i <= 7; i++) {
+            yearsList.add("Year " + i);
+        }
+        ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(SystemManagementActivity.this, R.layout.item_spinner, yearsList);
+        yearAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
+        courseBinding.spinnerCourseYear.setAdapter(yearAdapter);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Add Course")
@@ -349,15 +344,21 @@ public class SystemManagementActivity extends AppCompatActivity {
             addBtn.setOnClickListener(v -> {
                 String code = courseBinding.etCourseCode.getText() != null ? courseBinding.etCourseCode.getText().toString().trim() : "";
                 String title = courseBinding.etCourseTitle.getText() != null ? courseBinding.etCourseTitle.getText().toString().trim() : "";
-                Department selectedDept = (Department) courseBinding.spinnerCourseDept.getSelectedItem();
                 int year = courseBinding.spinnerCourseYear.getSelectedItemPosition() + 1;
 
-                if (TextUtils.isEmpty(code) || TextUtils.isEmpty(title) || selectedDept == null) {
-                    Toast.makeText(this, "Course code, title, and department required.", Toast.LENGTH_SHORT).show();
+                List<String> selectedDepts = new ArrayList<>();
+                for (android.widget.CheckBox cb : deptCheckBoxes) {
+                    if (cb.isChecked()) {
+                        selectedDepts.add((String) cb.getTag());
+                    }
+                }
+
+                if (TextUtils.isEmpty(code) || TextUtils.isEmpty(title) || selectedDepts.isEmpty()) {
+                    Toast.makeText(this, "Course code, title, and at least one department required.", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
-                Course c = new Course(code, title, selectedDept.getCode(), year);
+                Course c = new Course(code, title, TextUtils.join(", ", selectedDepts), year);
                 if (dbHelper.addCourse(c)) {
                     Toast.makeText(this, "Course added!", Toast.LENGTH_SHORT).show();
                     dialog.dismiss();
@@ -375,9 +376,33 @@ public class SystemManagementActivity extends AppCompatActivity {
         courseBinding.etCourseTitle.setText(course.getTitle());
 
         List<Department> depts = dbHelper.getAllDepartments();
-        ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, depts);
-        deptAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        courseBinding.spinnerCourseDept.setAdapter(deptAdapter);
+
+        // Requirement A2: CheckBoxes for Department selection during edit
+        List<android.widget.CheckBox> deptCheckBoxes = new ArrayList<>();
+        courseBinding.layoutCourseDeptsContainer.removeAllViews();
+        String currentDeptStr = course.getDepartmentCode() != null ? course.getDepartmentCode() : "";
+
+        for (Department d : depts) {
+            android.widget.CheckBox cb = new android.widget.CheckBox(this);
+            cb.setText(d.getName() + " (" + d.getCode() + ")");
+            cb.setTag(d.getCode());
+            if (currentDeptStr.contains(d.getCode()) || currentDeptStr.contains(d.getName())) {
+                cb.setChecked(true);
+            }
+            courseBinding.layoutCourseDeptsContainer.addView(cb);
+            deptCheckBoxes.add(cb);
+        }
+
+        List<String> yearsList = new ArrayList<>();
+        for (int i = 1; i <= 7; i++) {
+            yearsList.add("Year " + i);
+        }
+        ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(SystemManagementActivity.this, R.layout.item_spinner, yearsList);
+        yearAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
+        courseBinding.spinnerCourseYear.setAdapter(yearAdapter);
+        if (course.getAcademicYear() >= 1 && course.getAcademicYear() <= 7) {
+            courseBinding.spinnerCourseYear.setSelection(course.getAcademicYear() - 1);
+        }
 
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Edit Course")
@@ -393,17 +418,23 @@ public class SystemManagementActivity extends AppCompatActivity {
             updateBtn.setOnClickListener(v -> {
                 String code = courseBinding.etCourseCode.getText() != null ? courseBinding.etCourseCode.getText().toString().trim() : "";
                 String title = courseBinding.etCourseTitle.getText() != null ? courseBinding.etCourseTitle.getText().toString().trim() : "";
-                Department selectedDept = (Department) courseBinding.spinnerCourseDept.getSelectedItem();
                 int year = courseBinding.spinnerCourseYear.getSelectedItemPosition() + 1;
 
-                if (TextUtils.isEmpty(code) || TextUtils.isEmpty(title) || selectedDept == null) {
+                List<String> selectedDepts = new ArrayList<>();
+                for (android.widget.CheckBox cb : deptCheckBoxes) {
+                    if (cb.isChecked()) {
+                        selectedDepts.add((String) cb.getTag());
+                    }
+                }
+
+                if (TextUtils.isEmpty(code) || TextUtils.isEmpty(title) || selectedDepts.isEmpty()) {
                     Toast.makeText(this, "Course fields required.", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
                 course.setCode(code);
                 course.setTitle(title);
-                course.setDepartmentCode(selectedDept.getCode());
+                course.setDepartmentCode(TextUtils.join(", ", selectedDepts));
                 course.setAcademicYear(year);
 
                 if (dbHelper.updateCourse(course)) {
@@ -445,8 +476,8 @@ public class SystemManagementActivity extends AppCompatActivity {
 
         DialogRegisterUserBinding dialogBinding = DialogRegisterUserBinding.inflate(LayoutInflater.from(this));
 
-        ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, depts);
-        deptAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, R.layout.item_spinner, depts);
+        deptAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
         dialogBinding.spinnerRegDept.setAdapter(deptAdapter);
 
         dialogBinding.spinnerRegDept.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -459,8 +490,8 @@ public class SystemManagementActivity extends AppCompatActivity {
                     for (int i = 1; i <= duration; i++) {
                         yearsList.add("Year " + i);
                     }
-                    ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(SystemManagementActivity.this, android.R.layout.simple_spinner_item, yearsList);
-                    yearAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                    ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(SystemManagementActivity.this, R.layout.item_spinner, yearsList);
+                    yearAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
                     dialogBinding.spinnerRegYear.setAdapter(yearAdapter);
                 }
             }
@@ -607,16 +638,133 @@ public class SystemManagementActivity extends AppCompatActivity {
         dialogBinding.etAdminRegEmail.setText(user.getEmail());
 
         List<Department> depts = dbHelper.getAllDepartments();
-        ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, depts);
-        deptAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        List<Course> allCourses = dbHelper.getAllCourses();
+
+        final List<String> editTeacherDepts = new ArrayList<>(user.getDepartmentList());
+        final List<String> editTeacherCourses = new ArrayList<>(user.getCourseList());
+
+        ArrayAdapter<Department> deptAdapter = new ArrayAdapter<>(this, R.layout.item_spinner, depts);
+        deptAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
         dialogBinding.spinnerRegDept.setAdapter(deptAdapter);
+
+        // Pre-select student department
+        int selectedDeptPos = 0;
+        if (user.getDepartment() != null) {
+            for (int i = 0; i < depts.size(); i++) {
+                if (depts.get(i).getCode().equalsIgnoreCase(user.getDepartment()) ||
+                    depts.get(i).getName().equalsIgnoreCase(user.getDepartment())) {
+                    selectedDeptPos = i;
+                    break;
+                }
+            }
+        }
+        dialogBinding.spinnerRegDept.setSelection(selectedDeptPos);
+
+        // Spinner listener to populate years
+        dialogBinding.spinnerRegDept.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                Department selectedDept = (Department) parent.getItemAtPosition(position);
+                if (selectedDept != null) {
+                    List<String> yearsList = new ArrayList<>();
+                    int duration = selectedDept.getYearsDuration() > 0 ? selectedDept.getYearsDuration() : 4;
+                    for (int i = 1; i <= duration; i++) {
+                        yearsList.add("Year " + i);
+                    }
+                    ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(SystemManagementActivity.this, R.layout.item_spinner, yearsList);
+                    yearAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
+                    dialogBinding.spinnerRegYear.setAdapter(yearAdapter);
+                    if (user.getAcademicYear() <= duration && user.getAcademicYear() > 0) {
+                        dialogBinding.spinnerRegYear.setSelection(user.getAcademicYear() - 1);
+                    }
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        dialogBinding.rgAdminRegRole.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId == R.id.rbAdminRegStudent) {
+                dialogBinding.layoutStudentRegFields.setVisibility(View.VISIBLE);
+                dialogBinding.layoutTeacherRegFields.setVisibility(View.GONE);
+            } else {
+                dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
+                dialogBinding.layoutTeacherRegFields.setVisibility(View.VISIBLE);
+            }
+        });
+
+        // Set initial text for teacher buttons
+        if (editTeacherDepts.isEmpty()) {
+            dialogBinding.btnTeacherSelectDepts.setText("Choose Department(s)...");
+        } else {
+            dialogBinding.btnTeacherSelectDepts.setText(TextUtils.join(", ", editTeacherDepts));
+        }
+
+        if (editTeacherCourses.isEmpty()) {
+            dialogBinding.btnTeacherSelectCourses.setText("Choose Course(s)...");
+        } else {
+            dialogBinding.btnTeacherSelectCourses.setText(TextUtils.join(", ", editTeacherCourses));
+        }
+
+        // Multi-Department selection dialog for Teacher
+        dialogBinding.btnTeacherSelectDepts.setOnClickListener(v -> {
+            String[] deptNames = new String[depts.size()];
+            boolean[] checkedDepts = new boolean[depts.size()];
+            for (int i = 0; i < depts.size(); i++) {
+                deptNames[i] = depts.get(i).getName() + " (" + depts.get(i).getCode() + ")";
+                checkedDepts[i] = editTeacherDepts.contains(depts.get(i).getCode());
+            }
+
+            new AlertDialog.Builder(this)
+                    .setTitle("Select Department(s)")
+                    .setMultiChoiceItems(deptNames, checkedDepts, (dialog, which, isChecked) -> {
+                        String code = depts.get(which).getCode();
+                        if (isChecked) {
+                            if (!editTeacherDepts.contains(code)) editTeacherDepts.add(code);
+                        } else {
+                            editTeacherDepts.remove(code);
+                        }
+                    })
+                    .setPositiveButton("OK", (dialog, which) -> {
+                        dialogBinding.btnTeacherSelectDepts.setText(editTeacherDepts.isEmpty() ? "Choose Department(s)..." : TextUtils.join(", ", editTeacherDepts));
+                    })
+                    .show();
+        });
+
+        // Multi-Course selection dialog for Teacher
+        dialogBinding.btnTeacherSelectCourses.setOnClickListener(v -> {
+            if (allCourses.isEmpty()) {
+                Toast.makeText(this, "Please create courses first.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String[] courseTitles = new String[allCourses.size()];
+            boolean[] checkedCourses = new boolean[allCourses.size()];
+            for (int i = 0; i < allCourses.size(); i++) {
+                courseTitles[i] = allCourses.get(i).getTitle();
+                checkedCourses[i] = editTeacherCourses.contains(allCourses.get(i).getTitle());
+            }
+
+            new AlertDialog.Builder(this)
+                    .setTitle("Select Course(s)")
+                    .setMultiChoiceItems(courseTitles, checkedCourses, (dialog, which, isChecked) -> {
+                        String title = allCourses.get(which).getTitle();
+                        if (isChecked) {
+                            if (!editTeacherCourses.contains(title)) editTeacherCourses.add(title);
+                        } else {
+                            editTeacherCourses.remove(title);
+                        }
+                    })
+                    .setPositiveButton("OK", (dialog, which) -> {
+                        dialogBinding.btnTeacherSelectCourses.setText(editTeacherCourses.isEmpty() ? "Choose Course(s)..." : TextUtils.join(", ", editTeacherCourses));
+                    })
+                    .show();
+        });
 
         if (user.isTeacher()) {
             dialogBinding.rbAdminRegTeacher.setChecked(true);
             dialogBinding.layoutStudentRegFields.setVisibility(View.GONE);
             dialogBinding.layoutTeacherRegFields.setVisibility(View.VISIBLE);
-            dialogBinding.btnTeacherSelectDepts.setText(user.getDepartment() != null ? user.getDepartment() : "Choose Department(s)...");
-            dialogBinding.btnTeacherSelectCourses.setText(user.getCourse() != null ? user.getCourse() : "Choose Course(s)...");
         } else {
             dialogBinding.rbAdminRegStudent.setChecked(true);
             dialogBinding.layoutStudentRegFields.setVisibility(View.VISIBLE);
@@ -647,6 +795,28 @@ public class SystemManagementActivity extends AppCompatActivity {
                 user.setUserCodeId(userCode);
                 user.setName(name);
                 user.setEmail(email);
+
+                String newRole = dialogBinding.rbAdminRegTeacher.isChecked() ? User.ROLE_TEACHER : User.ROLE_STUDENT;
+                user.setRole(newRole);
+
+                if (User.ROLE_STUDENT.equalsIgnoreCase(newRole)) {
+                    Department selectedDept = (Department) dialogBinding.spinnerRegDept.getSelectedItem();
+                    if (selectedDept != null) {
+                        user.setDepartment(selectedDept.getCode());
+                        int selectedYear = dialogBinding.spinnerRegYear.getSelectedItemPosition() + 1;
+                        user.setAcademicYear(selectedYear);
+
+                        List<Course> autoCourses = dbHelper.getCoursesByDeptAndYear(selectedDept.getCode(), selectedYear);
+                        List<String> courseNames = new ArrayList<>();
+                        for (Course c : autoCourses) {
+                            courseNames.add(c.getTitle());
+                        }
+                        user.setCourse(TextUtils.join(", ", courseNames));
+                    }
+                } else {
+                    user.setDepartment(editTeacherDepts.isEmpty() ? "General" : TextUtils.join(", ", editTeacherDepts));
+                    user.setCourse(editTeacherCourses.isEmpty() ? "All" : TextUtils.join(", ", editTeacherCourses));
+                }
 
                 if (dbHelper.updateUser(user)) {
                     Toast.makeText(this, "User updated successfully!", Toast.LENGTH_SHORT).show();

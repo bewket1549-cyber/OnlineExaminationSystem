@@ -363,7 +363,8 @@ public class TakeExamActivity extends AppCompatActivity {
 
         int totalQuestions = questionList.size();
         double scorePercent = maxPossiblePoints > 0 ? ((double) totalEarnedPoints / maxPossiblePoints) * 100.0 : 0.0;
-        boolean isPassed = scorePercent >= exam.getPassMarkPercent();
+        boolean isPassed = exam.getPassMarkPercent() <= 0 ||
+                scorePercent >= exam.getPassMarkPercent();
         int timeTakenSeconds = (int) ((totalDurationMillis - millisLeft) / 1000);
 
         String timeStamp = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());

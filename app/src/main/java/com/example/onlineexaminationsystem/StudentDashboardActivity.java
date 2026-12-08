@@ -19,6 +19,7 @@ import com.example.onlineexaminationsystem.model.Question;
 import com.example.onlineexaminationsystem.model.User;
 import com.example.onlineexaminationsystem.utils.ExamDataHolder;
 import com.example.onlineexaminationsystem.utils.SessionManager;
+import com.example.onlineexaminationsystem.utils.StudentExamFilterManager;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.List;
@@ -43,7 +44,7 @@ public class StudentDashboardActivity extends AppCompatActivity {
 
         dbHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
-        currentUser = sessionManager.getUserDetails();
+        currentUser = sessionManager.getUserDetails(dbHelper);
 
         if (currentUser == null) {
             startActivity(new Intent(this, LoginActivity.class));
@@ -119,8 +120,8 @@ public class StudentDashboardActivity extends AppCompatActivity {
     private void loadData() {
         loadDataForTab();
 
-        // Update overall stats
-        List<ExamResult> results = dbHelper.getUserResults(currentUser.getId());
+        // Update overall stats strictly filtered by student's department and academic year
+        List<ExamResult> results = StudentExamFilterManager.getFilteredHistoryForStudent(dbHelper, currentUser);
         int takenCount = results.size();
         double totalScore = 0;
         for (ExamResult r : results) {
@@ -134,29 +135,29 @@ public class StudentDashboardActivity extends AppCompatActivity {
 
     private void loadDataForTab() {
         if (currentTabPosition == 0) {
-            // Practice Tests (Strictly filtered by Student's Department and Courses)
+            // Practice Tests (Strictly filtered by Student's Department and Academic Year)
             binding.layoutAvailableExams.setVisibility(View.VISIBLE);
             binding.layoutHistory.setVisibility(View.GONE);
 
-            List<Exam> practiceExams = dbHelper.getExamsForStudentStrict(currentUser, Exam.TYPE_PRACTICE);
+            List<Exam> practiceExams = StudentExamFilterManager.getFilteredExamsForStudent(dbHelper, currentUser, Exam.TYPE_PRACTICE);
             examAdapter.setExams(practiceExams);
             binding.tvEmptyExams.setVisibility(practiceExams.isEmpty() ? View.VISIBLE : View.GONE);
 
         } else if (currentTabPosition == 1) {
-            // Official Exams (Strictly filtered by Student's Department and Courses)
+            // Official Exams (Strictly filtered by Student's Department and Academic Year)
             binding.layoutAvailableExams.setVisibility(View.VISIBLE);
             binding.layoutHistory.setVisibility(View.GONE);
 
-            List<Exam> officialExams = dbHelper.getExamsForStudentStrict(currentUser, Exam.TYPE_OFFICIAL);
+            List<Exam> officialExams = StudentExamFilterManager.getFilteredExamsForStudent(dbHelper, currentUser, Exam.TYPE_OFFICIAL);
             examAdapter.setExams(officialExams);
             binding.tvEmptyExams.setVisibility(officialExams.isEmpty() ? View.VISIBLE : View.GONE);
 
         } else {
-            // History
+            // History (Strictly filtered by Student's Department and Academic Year)
             binding.layoutAvailableExams.setVisibility(View.GONE);
             binding.layoutHistory.setVisibility(View.VISIBLE);
 
-            List<ExamResult> results = dbHelper.getUserResults(currentUser.getId());
+            List<ExamResult> results = StudentExamFilterManager.getFilteredHistoryForStudent(dbHelper, currentUser);
             historyAdapter.setResults(results);
             binding.tvEmptyHistory.setVisibility(results.isEmpty() ? View.VISIBLE : View.GONE);
         }

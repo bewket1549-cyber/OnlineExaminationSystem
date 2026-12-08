@@ -3,6 +3,7 @@ package com.example.onlineexaminationsystem;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
@@ -37,14 +38,18 @@ public class CreateExamActivity extends AppCompatActivity {
 
         dbHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
-        currentUser = sessionManager.getUserDetails();
+        currentUser = sessionManager.getUserDetails(dbHelper);
 
         editExamId = getIntent().getIntExtra("EDIT_EXAM_ID", -1);
 
         binding.toolbarCreateExam.setNavigationIcon(android.R.drawable.ic_menu_revert);
         binding.toolbarCreateExam.setNavigationOnClickListener(v -> finish());
 
-        setupCourseSpinner();
+        if (currentUser != null && currentUser.isTeacher()) {
+            binding.layoutCourseSelection.setVisibility(View.GONE);
+        } else {
+            setupCourseSpinner();
+        }
 
         // Default permission toggles based on radio choice (Default published = true for both so student gets access!)
         binding.switchPublishPermission.setChecked(true);
@@ -141,32 +146,56 @@ public class CreateExamActivity extends AppCompatActivity {
             binding.tilExamDuration.setError(null);
         }
 
-        if (TextUtils.isEmpty(passMarkStr)) {
-            binding.tilExamPassMark.setError("Pass percentage is required");
-            return;
-        } else {
-            binding.tilExamPassMark.setError(null);
+        int passMark = 0;
+        if (!TextUtils.isEmpty(passMarkStr)) {
+            try {
+                passMark = Integer.parseInt(passMarkStr);
+            } catch (NumberFormatException e) {
+                binding.tilExamPassMark.setError("Enter a whole number from 0 to 100");
+                return;
+            }
+            if (passMark < 0 || passMark > 100) {
+                binding.tilExamPassMark.setError("Enter a value from 0 to 100");
+                return;
+            }
         }
+        binding.tilExamPassMark.setError(null);
 
-        int duration = Integer.parseInt(durationStr);
-        int passMark = Integer.parseInt(passMarkStr);
+        int duration;
+        try {
+            duration = Integer.parseInt(durationStr);
+        } catch (NumberFormatException e) {
+            binding.tilExamDuration.setError("Enter a valid duration");
+            return;
+        }
         String examType = binding.rbOfficialType.isChecked() ? Exam.TYPE_OFFICIAL : Exam.TYPE_PRACTICE;
         boolean isPublished = binding.switchPublishPermission.isChecked();
         boolean showResultImmediately = binding.switchImmediateResult.isChecked();
 
-        String selectedCourse = (binding.spinnerExamCourse.getSelectedItem() != null) ?
-                binding.spinnerExamCourse.getSelectedItem().toString() : "General Course";
-
-        Course cObj = dbHelper.getCourseByTitle(selectedCourse);
-        String dept = (cObj != null && cObj.getDepartmentCode() != null && !cObj.getDepartmentCode().isEmpty()) ?
-                cObj.getDepartmentCode() :
-                (currentUser != null ? currentUser.getDepartment() : "");
-
-        String course = selectedCourse;
+        String course;
+        String dept;
+        if (currentUser != null && currentUser.isTeacher()) {
+            List<String> teacherCourses = currentUser.getCourseList();
+            List<String> teacherDepartments = currentUser.getDepartmentList();
+            if (teacherCourses.isEmpty() || teacherDepartments.isEmpty()) {
+                Toast.makeText(this, "Your account must have an assigned department and course.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            course = TextUtils.join(", ", teacherCourses);
+            dept = TextUtils.join(", ", teacherDepartments);
+        } else {
+            String selectedCourse = (binding.spinnerExamCourse.getSelectedItem() != null) ?
+                    binding.spinnerExamCourse.getSelectedItem().toString() : "General Course";
+            Course cObj = dbHelper.getCourseByTitle(selectedCourse);
+            dept = (cObj != null && cObj.getDepartmentCode() != null && !cObj.getDepartmentCode().isEmpty()) ?
+                    cObj.getDepartmentCode() :
+                    (currentUser != null ? currentUser.getDepartment() : "");
+            course = selectedCourse;
+        }
 
         if (editExamId != -1 && existingExam != null) {
             existingExam.setTitle(title);
-            existingExam.setSubject(selectedCourse); // Subject automatically mapped to course
+            existingExam.setSubject(course);
             existingExam.setDepartment(dept);
             existingExam.setCourse(course);
             existingExam.setDurationMinutes(duration);
@@ -183,7 +212,7 @@ public class CreateExamActivity extends AppCompatActivity {
                 Toast.makeText(this, "Failed to update exam", Toast.LENGTH_SHORT).show();
             }
         } else {
-            Exam exam = new Exam(title, selectedCourse, dept, course, duration, passMark, currentUser != null ? currentUser.getId() : -1, examType, isPublished, showResultImmediately);
+            Exam exam = new Exam(title, course, dept, course, duration, passMark, currentUser != null ? currentUser.getId() : -1, examType, isPublished, showResultImmediately);
             long examId = dbHelper.addExam(exam);
 
             if (examId != -1) {

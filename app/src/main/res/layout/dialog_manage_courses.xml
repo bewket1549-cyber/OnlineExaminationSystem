@@ -47,17 +47,17 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="Belongs to Department:"
+        android:text="Belongs to Department(s):"
         android:textColor="@color/text_primary"
         android:textSize="14sp"
         android:textStyle="bold" />
 
-    <Spinner
-        android:id="@+id/spinnerCourseDept"
+    <LinearLayout
+        android:id="@+id/layoutCourseDeptsContainer"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:background="@drawable/bg_option_default" />
+        android:orientation="vertical" />
 
     <!-- Academic Year Selection (Dynamic filtered by Dept years) -->
     <TextView
@@ -74,6 +74,6 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="4dp"
-        android:background="@drawable/bg_option_default" />
+        android:background="@drawable/bg_option_dark" />
 
 </LinearLayout>
